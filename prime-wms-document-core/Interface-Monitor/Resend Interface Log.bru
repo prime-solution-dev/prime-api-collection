@@ -1,0 +1,30 @@
+meta {
+  name: Resend Interface Log
+  type: http
+  seq: 4
+}
+
+docs {
+  ส่งรายการ FAILED ซ้ำ: --env-var token=<token> --env-var txId=<interface_transaction.id> --env-var system=OMS
+  - แถว crossmax_custom: ส่งต่อให้ crossmax-custom ยิง payload เดิม (ตอบ attempt จาก crossmax)
+  - แถว hook (service prime-wms-document-core, topic_group HOOK_INTERFACE): document-core ส่ง request เดิมไป url_hook พร้อม X-Transaction-ID เป็น attempt ถัดไป ตอบ {attempt_no, status, http_status, error_message}; ส่ง request_body มาด้วย = 400; กดซ้ำระหว่างส่ง = 409
+  เขียนข้อมูล: Dev ได้; UAT ใช้เมื่อผู้ใช้อนุญาตเท่านั้น; production ห้าม และต้องมีสิทธิ์ EDIT ของเมนู Interface Monitor
+}
+
+post {
+  url: {{DOC_URL}}/interface-monitor/resend
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  { "id": "{{txId}}", "system": "{{system}}" }
+}
+
+tests {
+  test("status 200", function () { expect(res.status).to.equal(200); });
+}

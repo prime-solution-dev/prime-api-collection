@@ -1,0 +1,34 @@
+meta {
+  name: List Interface Logs
+  type: http
+  seq: 1
+}
+
+docs {
+  รายการ interface_transaction ของหน้า System Interface Monitor อ่านอย่างเดียว
+  --env-var token=<token> --env-var system=OMS --env-var scope=EXTERNAL|INTERNAL
+  scope: EXTERNAL = คุยกับระบบภายนอก, INTERNAL = topic_group HOOK_INTERFACE / SUPPLIER_CUSTOMER, ค่าอื่น = 400 field scope
+  ทุกแถวมี scope และ can_resend (แถว hook resend ได้เมื่อ FAILED + ส่ง X-Transaction-ID + ยังไม่มีลูกสำเร็จ)
+}
+
+post {
+  url: {{DOC_URL}}/interface-monitor/list
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  { "system": "{{system}}", "scope": "{{scope}}", "page": 1, "page_size": 20 }
+}
+
+tests {
+  test("status 200", function () { expect(res.status).to.equal(200); });
+  test("ทุกแถวตรง scope ที่ขอ", function () {
+    const scope = bru.getEnvVar("scope") || bru.getRequestVar("scope");
+    (res.body.items || []).forEach((it) => { if (scope) expect(it.scope).to.equal(scope); });
+  });
+}

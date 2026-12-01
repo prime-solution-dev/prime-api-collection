@@ -1,0 +1,29 @@
+meta {
+  name: Interface Log Detail
+  type: http
+  seq: 3
+}
+
+docs {
+  รายละเอียด transaction + ทุก attempt อ่านอย่างเดียว: --env-var token=<token> --env-var system=OMS --env-var txId=<interface_transaction.id>
+  แถว CALL ของ crossmax_custom ที่มีแม่เป็นแถว hook และปุ่มถูกปิด จะมี resend_hint = "Resend ที่แถว hook <id>"
+}
+
+post {
+  url: {{DOC_URL}}/interface-monitor/detail
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  { "id": "{{txId}}", "system": "{{system}}" }
+}
+
+tests {
+  test("status 200", function () { expect(res.status).to.equal(200); });
+  test("มี scope", function () { expect(["EXTERNAL", "INTERNAL"]).to.include(res.body.scope); });
+}

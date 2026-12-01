@@ -1,0 +1,29 @@
+meta {
+  name: Interface Log Options
+  type: http
+  seq: 2
+}
+
+docs {
+  ค่าของ dropdown ตัวกรอง (counterparty / topic_group / topic / direction / status) ตาม system + scope อ่านอย่างเดียว
+  --env-var token=<token> --env-var system=OMS --env-var scope=INTERNAL → topic_group มีแค่ HOOK_INTERFACE / SUPPLIER_CUSTOMER
+}
+
+post {
+  url: {{DOC_URL}}/interface-monitor/options
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  { "system": "{{system}}", "scope": "{{scope}}" }
+}
+
+tests {
+  test("status 200", function () { expect(res.status).to.equal(200); });
+  test("มี topic_group เป็น array", function () { expect(res.body.topic_group).to.be.an("array"); });
+}
