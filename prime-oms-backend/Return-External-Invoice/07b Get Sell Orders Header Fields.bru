@@ -1,0 +1,30 @@
+meta {
+  name: 07b Get Sell Orders Header Fields
+  type: http
+  seq: 7
+}
+
+docs {
+  ข้อมูล Dev: invoice ตัวอย่าง 9990000001/9990000002 (ดู .scratch/return-invoice-batch-fill/qa.md) ลูกค้า {{customerCode}}=300D1
+  ต้องส่ง --env-var customerCode=300D1. GetSellOrders ของใบ draft จากขั้น 05 (ส่ง order_type RETURN เพราะ GetSellOrders ไม่ส่งใบคืนถ้าไม่ระบุ): data[].header ต้องมี postingDate, externalInvoiceDocNum, externalInvoiceDate, externalInvoiceTotal
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/GetSellOrders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  { "sale_code": ["{{returnCode}}"], "order_type": ["RETURN"], "page": 1, "page_size": 1 }
+}
+
+tests {
+  const h = res.body.data[0].header;
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("มี field ใหม่", function () { ["postingDate","externalInvoiceDocNum","externalInvoiceDate","externalInvoiceTotal"].forEach(k => expect(h).to.have.property(k)); });
+}

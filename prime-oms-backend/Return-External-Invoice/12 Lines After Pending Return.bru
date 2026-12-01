@@ -1,0 +1,30 @@
+meta {
+  name: 12 Lines After Pending Return
+  type: http
+  seq: 12
+}
+
+docs {
+  ข้อมูล Dev: invoice ตัวอย่าง 9990000001/9990000002 (ดู .scratch/return-invoice-batch-fill/qa.md) ลูกค้า {{customerCode}}=300D1
+  ต้องส่ง --env-var customerCode=300D1. หลังขั้น 11: returned_qty ของ QA-B1 = 4, remaining_qty = 6; ส่ง exclude_sale_code ของใบนั้น returned_qty = 0
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/external-invoices/lines
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  { "doc_num": "9990000001", "exclude_sale_code": "" }
+}
+
+tests {
+  const l = (res.body?.data ?? res.body).lines.find(x => x.batch_no === "QA-B1");
+  test("returned >= 4 และ remaining = batch - returned", function () { expect(l.returned_qty).to.be.at.least(4); expect(l.remaining_qty).to.equal(l.batch_qty - l.returned_qty); });
+  bru.setVar("qaReturnedAll", l.returned_qty);
+}

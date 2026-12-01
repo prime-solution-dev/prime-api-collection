@@ -1,0 +1,29 @@
+meta {
+  name: 13 Lines Exclude Own Sale Code
+  type: http
+  seq: 13
+}
+
+docs {
+  ข้อมูล Dev: invoice ตัวอย่าง 9990000001/9990000002 (ดู .scratch/return-invoice-batch-fill/qa.md) ลูกค้า {{customerCode}}=300D1
+  ต้องส่ง --env-var customerCode=300D1. ส่ง exclude_sale_code = ใบจากขั้น 11 → returned_qty ของ QA-B1 ต้องเป็น 0
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/external-invoices/lines
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  { "doc_num": "9990000001", "exclude_sale_code": "{{qaPendingCode}}" }
+}
+
+tests {
+  const l = (res.body?.data ?? res.body).lines.find(x => x.batch_no === "QA-B1");
+  test("returned ลดลงเท่าใบตัวเอง (4)", function () { expect(l.returned_qty).to.equal(bru.getVar("qaReturnedAll") - 4); });
+}

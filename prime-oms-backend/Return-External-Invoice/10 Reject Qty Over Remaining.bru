@@ -1,0 +1,51 @@
+meta {
+  name: 10 Reject Qty Over Remaining
+  type: http
+  seq: 10
+}
+
+docs {
+  ข้อมูล Dev: invoice ตัวอย่าง 9990000001/9990000002 (ดู .scratch/return-invoice-batch-fill/qa.md) ลูกค้า {{customerCode}}=300D1
+  ต้องส่ง --env-var customerCode=300D1. MAT-0001 QA-M1 มีใน invoice 5 หน่วย (ราคา 0 = FOC) ขอ 6 ต้องได้ 422 'exceeds remaining' (ครอบ A22: FOC ถูกตรวจยอดเหมือนบรรทัดปกติ)
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/create-return
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "source": "MANUAL",
+    "sale_code": "",
+    "customer_code": "{{customerCode}}",
+    "sold_to_code": "{{customerCode}}",
+    "market_type": "1",
+    "so_input": "WITHOUT_VAT",
+    "company_code": "7eb85b75-e708-4e5d-9010-4b43427c15be",
+    "site_code": "PRM-00A",
+    "remark": "bruno: return external invoice",
+    "status": "PENDING",
+    "external_invoice_doc_num": "9990000001",
+    "items": [
+      {
+        "product_code": "MAT-0001",
+        "unit": "EA",
+        "batch_no": "QA-M1",
+        "qty": 6,
+        "price_unit": 0
+      }
+    ]
+  }
+}
+
+tests {
+  test("422", function () { expect(res.status).to.equal(422); });
+  test("code VALIDATION_FAILED", function () { expect(res.body.code).to.equal("VALIDATION_FAILED"); });
+  test("message", function () { expect(res.body.error).to.contain("exceeds remaining"); });
+}

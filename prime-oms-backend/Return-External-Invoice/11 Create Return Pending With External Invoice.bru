@@ -1,0 +1,55 @@
+meta {
+  name: 11 Create Return Pending With External Invoice
+  type: http
+  seq: 11
+}
+
+docs {
+  ข้อมูล Dev: invoice ตัวอย่าง 9990000001/9990000002 (ดู .scratch/return-invoice-batch-fill/qa.md) ลูกค้า {{customerCode}}=300D1
+  ต้องส่ง --env-var customerCode=300D1. สร้างใบคืน PENDING ถูกต้อง (BLUE_BOOK_0002 QA-B1 qty 4) เก็บ sale_code ใน var qaPendingCode (เขียนข้อมูล, ลบไม่ได้ ต้องยกเลิกผ่านหน้าเว็บ)
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/create-return
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "source": "MANUAL",
+    "sale_code": "",
+    "customer_code": "{{customerCode}}",
+    "sold_to_code": "{{customerCode}}",
+    "market_type": "1",
+    "so_input": "WITHOUT_VAT",
+    "company_code": "7eb85b75-e708-4e5d-9010-4b43427c15be",
+    "site_code": "PRM-00A",
+    "remark": "bruno: return external invoice",
+    "status": "PENDING",
+    "external_invoice_doc_num": "9990000001",
+    "items": [
+      {
+        "product_code": "BLUE_BOOK_0002",
+        "unit": "EA",
+        "batch_no": "QA-B1",
+        "qty": 4,
+        "price_unit": 100
+      }
+    ]
+  }
+}
+
+script:post-response {
+  const d = res.body?.data ?? res.body;
+  bru.setVar("qaPendingCode", d?.sale_code || "");
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("ได้ sale_code จริง (ไม่ใช่ DRAFT-)", function () { expect(bru.getVar("qaPendingCode")).to.not.match(/^DRAFT-/); });
+}

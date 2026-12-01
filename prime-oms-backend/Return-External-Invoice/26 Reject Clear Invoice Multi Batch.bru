@@ -1,0 +1,58 @@
+meta {
+  name: 26 Reject Clear Invoice Multi Batch
+  type: http
+  seq: 26
+}
+
+docs {
+  ข้อมูล Dev: invoice ตัวอย่าง 9990000001/9990000002 (ดู .scratch/return-invoice-batch-fill/qa.md) ลูกค้า {{customerCode}}=300D1
+  ต้องส่ง --env-var customerCode=300D1. ล้าง invoice ("") บน draft ขั้น 25 ที่ MAT-0001 มีสองแถว ต้อง 422
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/create-return
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "source": "MANUAL",
+    "sale_code": "{{qaTwoBatchCode}}",
+    "customer_code": "{{customerCode}}",
+    "sold_to_code": "{{customerCode}}",
+    "market_type": "1",
+    "so_input": "WITHOUT_VAT",
+    "company_code": "7eb85b75-e708-4e5d-9010-4b43427c15be",
+    "site_code": "PRM-00A",
+    "remark": "bruno: return external invoice",
+    "status": "DRAFT",
+    "external_invoice_doc_num": "",
+    "items": [
+      {
+        "product_code": "MAT-0001",
+        "unit": "EA",
+        "batch_no": "QA-M2",
+        "qty": 2,
+        "price_unit": 50
+      },
+      {
+        "product_code": "MAT-0001",
+        "unit": "EA",
+        "batch_no": "QA-M3",
+        "qty": 1,
+        "price_unit": 50
+      }
+    ]
+  }
+}
+
+tests {
+  test("422", function () { expect(res.status).to.equal(422); });
+  test("code VALIDATION_FAILED", function () { expect(res.body.code).to.equal("VALIDATION_FAILED"); });
+  test("message", function () { expect(res.body.error).to.contain("cannot clear external invoice while product MAT-0001 has multiple batch lines"); });
+}

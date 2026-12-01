@@ -1,0 +1,46 @@
+meta {
+  name: 28 Create Return Draft With Ref
+  type: http
+  seq: 28
+}
+
+docs {
+  ข้อมูล Dev: invoice ตัวอย่าง 9990000001/9990000002 (ดู .scratch/return-invoice-batch-fill/qa.md) ลูกค้า {{customerCode}}=300D1
+  ต้องส่ง --env-var customerCode=300D1. ใบคืนแบบมี ref (document_ref2) ไม่ส่ง key external_invoice_doc_num/posting_date ต้อง 200 เหมือนก่อนแก้ (ใช้ draft เพราะ PENDING ต้องมีใบขายต้นทางจริง)
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/create-return
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "source": "MANUAL",
+    "sale_code": "",
+    "customer_code": "{{customerCode}}",
+    "sold_to_code": "{{customerCode}}",
+    "market_type": "1",
+    "so_input": "WITHOUT_VAT",
+    "company_code": "7eb85b75-e708-4e5d-9010-4b43427c15be",
+    "site_code": "PRM-00A",
+    "remark": "bruno: return external invoice",
+    "status": "DRAFT",
+    "document_ref2": "SO-BRUNO-REF",
+    "items": []
+  }
+}
+
+script:post-response {
+  const d = res.body?.data ?? res.body;
+  bru.setVar("qaRefCode", d?.sale_code || "");
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+}

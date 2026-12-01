@@ -40,6 +40,7 @@ body:json {
 script:post-response {
   const d = res.body?.data ?? res.body;
   bru.setVar("returnId", d?.id || "");
+  bru.setVar("returnCode", d?.sale_code || "");
 }
 
 tests {
