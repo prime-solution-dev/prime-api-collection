@@ -1,0 +1,42 @@
+meta {
+  name: 03 Get External Invoice Lines
+  type: http
+  seq: 3
+}
+
+docs {
+  ทุก batch ของ invoice จากขั้น 01 พร้อม returned_qty (ใบคืน PENDING/COMPLETED ที่เลือก invoice เดียวกัน) และ remaining_qty
+  เก็บสินค้า/หน่วย/batch แรกไว้สร้างใบคืนขั้น 05
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/external-invoices/lines
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  { "doc_num": "{{docNum}}", "exclude_sale_code": "" }
+}
+
+script:post-response {
+  const l = (res.body?.data ?? res.body)?.lines?.[0] || {};
+  bru.setVar("productCode", l.product_code || "");
+  bru.setVar("uom", l.uom || "");
+  bru.setVar("batchNo", l.batch_no || "");
+}
+
+tests {
+  const d = res.body?.data ?? res.body;
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("doc_num ตรง", function () { expect(d.doc_num).to.equal(bru.getVar("docNum")); });
+  test("มี lines", function () { expect(d.lines).to.be.an("array").that.is.not.empty; });
+  test("remaining = batch - returned (ไม่ติดลบ)", function () {
+    const l = d.lines[0];
+    expect(l.remaining_qty).to.equal(Math.max(0, l.batch_qty - l.returned_qty));
+  });
+}

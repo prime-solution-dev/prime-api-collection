@@ -1,0 +1,46 @@
+meta {
+  name: 01 Search External Invoices
+  type: http
+  seq: 1
+}
+
+docs {
+  ค้น invoice AR Reserve ของ SAP ของลูกค้าในใบคืน (customer_code บังคับ, keyword ค้นเลข doc_num แบบ contains)
+  เรียง invoice_date ใหม่สุดก่อน; เก็บ doc_num ตัวแรกไว้ใช้ขั้นถัดไป
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/external-invoices/search
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "customer_code": "{{customerCode}}",
+    "keyword": "",
+    "page": 1,
+    "page_size": 20
+  }
+}
+
+script:post-response {
+  const d = res.body?.data ?? res.body;
+  bru.setVar("docNum", d?.items?.[0]?.doc_num || "");
+}
+
+tests {
+  const d = res.body?.data ?? res.body;
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("มี items และ total", function () {
+    expect(d.items).to.be.an("array");
+    expect(d.total).to.be.a("number");
+  });
+  test("invoice_no = series_prefix + doc_num", function () {
+    if (d.items.length) { expect(d.items[0].invoice_no.endsWith(d.items[0].doc_num)).to.equal(true); }
+  });
+}

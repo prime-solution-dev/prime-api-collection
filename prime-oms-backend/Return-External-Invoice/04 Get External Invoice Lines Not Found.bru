@@ -1,0 +1,28 @@
+meta {
+  name: 04 Get External Invoice Lines Not Found
+  type: http
+  seq: 4
+}
+
+docs {
+  doc_num ที่ไม่มีในตาราง external_invoice ต้องได้ 404 {"code":"NOT_FOUND"}
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/external-invoices/lines
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  { "doc_num": "000000000" }
+}
+
+tests {
+  test("404", function () { expect(res.status).to.equal(404); });
+  test("code NOT_FOUND", function () { expect(res.body.code).to.equal("NOT_FOUND"); });
+}

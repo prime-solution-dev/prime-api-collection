@@ -1,0 +1,48 @@
+meta {
+  name: 05 Create Return Draft With External Invoice
+  type: http
+  seq: 5
+}
+
+docs {
+  สร้างใบคืน draft (TEMP) ที่เลือก invoice: BE เก็บ external_invoice_doc_num, ตั้ง invoice_no = doc_num, เก็บ posting_date
+  draft ไม่ตรวจ batch/ยอด (ตรวจตอน PENDING เท่านั้น) และไม่ยิง GR ไป WMS
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/create-return
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "source": "MANUAL",
+    "sale_code": "",
+    "customer_code": "{{customerCode}}",
+    "sold_to_code": "{{customerCode}}",
+    "market_type": "1",
+    "status": "DRAFT",
+    "remark": "bruno: return external invoice",
+    "invoice_no": "{{docNum}}",
+    "external_invoice_doc_num": "{{docNum}}",
+    "posting_date": "2026-11-15",
+    "items": [
+      { "product_code": "{{productCode}}", "unit": "{{uom}}", "batch_no": "{{batchNo}}", "qty": 1, "price_unit": 0 }
+    ]
+  }
+}
+
+script:post-response {
+  const d = res.body?.data ?? res.body;
+  bru.setVar("returnId", d?.id || "");
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("ได้ id ใบคืน", function () { expect(bru.getVar("returnId")).to.not.equal(""); });
+}

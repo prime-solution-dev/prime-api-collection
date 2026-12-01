@@ -1,0 +1,28 @@
+meta {
+  name: 02 Search Requires Customer Code
+  type: http
+  seq: 2
+}
+
+docs {
+  ไม่ส่ง customer_code ต้องได้ 400 {"code":"MISSING_CUSTOMER_CODE"}
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/external-invoices/search
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  { "keyword": "7261" }
+}
+
+tests {
+  test("400", function () { expect(res.status).to.equal(400); });
+  test("code MISSING_CUSTOMER_CODE", function () { expect(res.body.code).to.equal("MISSING_CUSTOMER_CODE"); });
+}
