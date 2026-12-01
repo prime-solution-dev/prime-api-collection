@@ -1,0 +1,93 @@
+meta {
+  name: Return
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{CROSSMAX_URL}}/Api/Transaction/Return
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  [
+    {
+      "receive_code": "GR-TEST-0001",
+      "receive_type": "IBT-02",
+      "document_ref": "IB-TEST-0001",
+      "company_code": "CMC",
+      "site_code": "SITE-TEST",
+      "goods_receive_item": [
+        {
+          "receive_item": "GRI-TEST-1",
+          "document_ref_item": "IBI-TEST-1",
+          "product_code": "FGHPTS02-020340BJF01",
+          "line_product": 0,
+          "warehouse_code": "WH-TEST",
+          "unit_code": "Unit",
+          "batch_no": "BATCH-A",
+          "mfg_date": "2026-01-01T00:00:00Z",
+          "expiry_date": "2027-01-01T00:00:00Z",
+          "goods_receive_confirm": [
+            {
+              "qty": 3,
+              "unit_code": "Unit",
+              "location_code": "LOC-TEST"
+            }
+          ]
+        },
+        {
+          "receive_item": "GRI-TEST-2",
+          "document_ref_item": "IBI-TEST-1",
+          "product_code": "FGHPTS02-020340BJF01",
+          "line_product": 1,
+          "warehouse_code": "WH-TEST",
+          "unit_code": "Unit",
+          "batch_no": "BATCH-B",
+          "mfg_date": "2026-01-01T00:00:00Z",
+          "expiry_date": "2027-01-01T00:00:00Z",
+          "goods_receive_confirm": [
+            {
+              "qty": 2,
+              "unit_code": "Unit",
+              "location_code": "LOC-TEST"
+            }
+          ]
+        },
+        {
+          "receive_item": "GRI-TEST-3",
+          "document_ref_item": "IBI-TEST-2",
+          "product_code": "FGHPTS06-010340DRT01",
+          "line_product": 2,
+          "warehouse_code": "WH-TEST",
+          "unit_code": "Unit",
+          "batch_no": "",
+          "mfg_date": "2026-01-01T00:00:00Z",
+          "expiry_date": "2027-01-01T00:00:00Z",
+          "goods_receive_confirm": [
+            {
+              "qty": 5,
+              "unit_code": "Unit",
+              "location_code": "LOC-TEST"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+docs {
+  สร้างใบคืน (Return) ใน SAP จาก hook GR (receive_type IBT-02)
+  บรรทัดที่ document_ref_item+product+unit+warehouse เดียวกันจะรวมเป็น LineItem เดียว โดยมี BatchDetails หลาย batch ที่มี LineNum/BaseLineNum
+  ยิงแล้วสร้างเอกสารใน SAP จริง ใช้กับ env ที่ได้รับอนุญาตให้เขียนเท่านั้น
+}
+
+tests {
+  test("status 200", function() { expect(res.getStatus()).to.equal(200); });
+}
