@@ -1,0 +1,35 @@
+meta {
+  name: Print OB-PACK-DN Many
+  type: http
+  seq: 5
+}
+
+docs {
+  ใช้จับเวลา DN หลาย order ในครั้งเดียว (แก้ dnOrderCodes ใน environment)
+  ถ้ามี order ดึงข้อมูลไม่ได้ response header X-Skipped-Order-Codes บอกเลข order ที่ข้าม
+  token ไม่เก็บใน repo: รันด้วย --env-var token=<jwt>
+}
+
+post {
+  url: {{DOC_URL}}/module-report-buttons/action
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "id": "{{dnButtonId}}",
+    "data": {
+      "order_code": {{dnOrderCodes}}
+    }
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("returns PDF", function () { expect(res.headers["content-type"]).to.contain("application/pdf"); });
+}

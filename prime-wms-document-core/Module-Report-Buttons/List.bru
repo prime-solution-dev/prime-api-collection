@@ -1,0 +1,46 @@
+meta {
+  name: List
+  type: http
+  seq: 0
+}
+
+docs {
+  รายการ module_report_buttons ทั้ง env (body {} = ไม่กรอง) — เว็บเอา button_name ไปเป็นชื่อในเมนู Print document
+  (PrintDocMenu / PrintDocMenu2 หาด้วย module_item_code)
+  ชื่อที่คาดหลัง seed 20261123120000_print_button_names (feature/print-button-name): ดู tests
+  token ไม่เก็บใน repo: รันด้วย --env-var token=<jwt>
+}
+
+post {
+  url: {{DOC_URL}}/module-report-buttons/list
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("returns array", function () { expect(res.body).to.be.an("array"); });
+  test("has allow_download", function () { expect(res.getBody()[0]).to.have.property('allow_download'); });
+  test("print menu names match seed (ปุ่มที่มีใน env)", function () {
+    const expected = {
+      "OB-PACK-DN": "DN Document", "OB-PACK-DN-A4": "DN Document - A4", "OB-PO": "PO Document",
+      "OB-ECOM": "E-commerce Document", "OB-FUZE": "Fuze Label", "OB-PIK": "Picking Document",
+      "OB-PACK": "DN", "OB-PACK-RTS": "DN - Return to Supplier", "IB-GR-LIST": "Goods Receipt Document",
+      "IB-CR": "Customer Return Document", "IB-BASKET": "Customer Basket Label", "IB-GR": "Goods Receipt Document",
+      "IB-PGR": "Planned Receipt Document", "LBL-PAL": "Print Pallet Label", "LBL-CON": "Print Carton Label",
+      "LBL-PKG": "Print Carton Label"
+    };
+    const wrong = res.body
+      .filter(function (b) { return expected[b.module_item_code] && b.button_name !== expected[b.module_item_code]; })
+      .map(function (b) { return b.module_item_code + "=" + b.button_name; });
+    expect(wrong).to.deep.equal([]);
+  });
+}
