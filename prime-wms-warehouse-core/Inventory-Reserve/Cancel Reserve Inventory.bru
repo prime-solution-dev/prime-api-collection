@@ -1,0 +1,34 @@
+meta {
+  name: Cancel Reserve Inventory
+  type: http
+  seq: 1
+}
+
+docs {
+  ปลดของที่ถูกจองค้าง: UPDATE inventory_reserve SET status='CANCEL' เฉพาะแถวที่ยัง PENDING (ไม่แตะ inventory / allowcate)
+  เลือกแถวด้วย reserve_doc_ref (= inventory_reserve.doc_ref เช่น TR2612-00136) หรือ reserve_code (uuid) อย่างน้อยหนึ่งอย่าง
+  ยอดจองทุกที่ (onhand, free grouped, suggestion) นับเฉพาะ status='PENDING' จึงปลดทันทีหลังยิง
+  ใช้กับ reserve TRANSFER ที่ค้างจากการสร้าง Picking ล้มกลางทาง (picking-core create-picking-group.go: CreateTransfer ก่อน CreateOutbound, rollback ไม่ย้อน reserve)
+  ยิงซ้ำได้: แถวที่ CANCEL แล้วไม่ถูกแตะ
+}
+
+post {
+  url: {{WH_URL}}/Inventory/CancelReserveInventory
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "reserve_doc_ref": ["{{reserveDocRef}}"]
+  }
+}
+
+vars:pre-request {
+  reserveDocRef: TR-NOT-EXIST
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("message", function () { expect(res.body.message).to.equal("cancel reserve successful"); });
+}

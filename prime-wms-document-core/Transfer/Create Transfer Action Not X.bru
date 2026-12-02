@@ -1,0 +1,32 @@
+meta {
+  name: Create Transfer Action Not X
+  type: http
+  seq: 6
+}
+
+docs {
+  เคส 4: ใบ PENDING ที่ action ว่าง (หัวและ item action ว่าง) ต้อง 200 แต่ไม่บันทึกและไม่จอง; หัว action ว่างแต่ item action X = 500 FK (ข้อมูลผสมที่ไม่มีผู้ส่งจริง)
+}
+
+post {
+  url: {{DOC_URL}}/transfer/create-transfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+[
+  {"action": "", "company_code": "{{trCompanyCode}}", "status": "PENDING", "transfer_item": [{      "action": "",      "transfer_item": "1",      "product_code": "{{trProductCode}}",      "qty": 1,      "unit_code": "{{trUnitCode}}",      "alt_qty": 1, "alt_unit": "{{trAltUnit}}",      "status": "PENDING", "storage_type": "{{trStorageType}}",      "src_site_code": "{{trSiteCode}}",      "src_warehouse_code": "{{trWarehouseCode}}",      "src_location_code": "{{trSrcLocation}}",      "dest_site_code": "{{trSiteCode}}",      "dest_warehouse_code": "{{trWarehouseCode}}",      "dest_location_code": "{{trDestLocation}}"    }]}
+]
+}
+
+script:post-response {
+  const b = res.body || {};
+  if (res.status === 200) bru.setVar("trCodes", JSON.stringify(b.transfer_code || []));
+}
+
+tests {
+  test("200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

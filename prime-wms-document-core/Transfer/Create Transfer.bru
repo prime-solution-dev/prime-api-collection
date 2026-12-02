@@ -1,0 +1,59 @@
+meta {
+  name: Create Transfer
+  type: http
+  seq: 1
+}
+
+docs {
+  สร้าง Transfer (TR) แบบปกติ (ไม่มี is_consolidate): document-core ออกเลข TR เองจาก document_registry TRANSFER
+  (เลขที่ส่งมาถูกทิ้ง) แล้วจอง stock เฉพาะใบ status PENDING + action X; จองหรือบันทึกล้ม = ยกเลิก reserve ทั้งหมด
+  คำเตือน: request นี้จอง stock จริงบน env ที่ยิง (inventory_reserve PENDING) ใช้ Dev เท่านั้น
+  ตัวแปรที่ใช้: trCompanyCode trSiteCode trWarehouseCode trSrcLocation trDestLocation trProductCode trUnitCode trQty trAltUnit trStorageType
+}
+
+post {
+  url: {{DOC_URL}}/transfer/create-transfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+  [{
+    "action": "X",
+    "company_code": "{{trCompanyCode}}",
+    "status": "PENDING",
+    "transfer_item": [{
+      "action": "X",
+      "transfer_item": "1",
+      "product_code": "{{trProductCode}}",
+      "qty": {{trQty}},
+      "unit_code": "{{trUnitCode}}",
+      "alt_qty": {{trQty}},
+      "alt_unit": "{{trAltUnit}}",
+      "status": "PENDING",
+      "storage_type": "{{trStorageType}}",
+      "src_site_code": "{{trSiteCode}}",
+      "src_warehouse_code": "{{trWarehouseCode}}",
+      "src_location_code": "{{trSrcLocation}}",
+      "dest_site_code": "{{trSiteCode}}",
+      "dest_warehouse_code": "{{trWarehouseCode}}",
+      "dest_location_code": "{{trDestLocation}}"
+    }]
+  }]
+}
+
+script:post-response {
+  const b = res.body || {};
+  if (res.status === 200) {
+    bru.setVar("trCode", (b.transfer_code || [])[0]);
+    bru.setVar("trId", (b.id || [])[0]);
+  }
+}
+
+tests {
+  test("200 + เลข TR", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.status).to.equal("success");
+    expect(res.body.transfer_code[0]).to.match(/^TR/);
+  });
+}

@@ -1,0 +1,33 @@
+meta {
+  name: Create Transfer No Alt Unit
+  type: http
+  seq: 7
+}
+
+docs {
+  เคส 5: item ไม่มี alt_qty/alt_unit ต้อง 500 alt_qty, alt_unit are required และไม่ออกเลข/ไม่บันทึก
+}
+
+post {
+  url: {{DOC_URL}}/transfer/create-transfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+[
+  {"action": "X", "company_code": "{{trCompanyCode}}", "status": "PENDING", "transfer_item": [{      "action": "X",      "transfer_item": "1",      "product_code": "{{trProductCode}}",      "qty": 1,      "unit_code": "{{trUnitCode}}",            "status": "PENDING", "storage_type": "{{trStorageType}}",      "src_site_code": "{{trSiteCode}}",      "src_warehouse_code": "{{trWarehouseCode}}",      "src_location_code": "{{trSrcLocation}}",      "dest_site_code": "{{trSiteCode}}",      "dest_warehouse_code": "{{trWarehouseCode}}",      "dest_location_code": "{{trDestLocation}}"    }]}
+]
+}
+
+script:post-response {
+  const b = res.body || {};
+  if (res.status === 200) bru.setVar("trCodes", JSON.stringify(b.transfer_code || []));
+}
+
+tests {
+  test("500 alt required", function () {
+    expect(res.status).to.equal(500);
+    expect(JSON.stringify(res.body)).to.contain("alt_qty, alt_unit are required");
+  });
+}

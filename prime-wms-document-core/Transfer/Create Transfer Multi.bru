@@ -1,0 +1,39 @@
+meta {
+  name: Create Transfer Multi (3 ใบ)
+  type: http
+  seq: 4
+}
+
+docs {
+  เคส 2: 3 ใบ PENDING action X (qty 1 ต่อใบ) ต้องได้ 200 + transfer_code 3 เลขเรียงกัน และจอง reserve PENDING ครบ 3 doc_ref. คำเตือน: จอง stock จริง ใช้ Dev เท่านั้น
+}
+
+post {
+  url: {{DOC_URL}}/transfer/create-transfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+[
+  {"action": "X", "company_code": "{{trCompanyCode}}", "status": "PENDING", "transfer_item": [{      "action": "X",      "transfer_item": "1",      "product_code": "{{trProductCode}}",      "qty": 1,      "unit_code": "{{trUnitCode}}",      "alt_qty": 1, "alt_unit": "{{trAltUnit}}",      "status": "PENDING", "storage_type": "{{trStorageType}}",      "src_site_code": "{{trSiteCode}}",      "src_warehouse_code": "{{trWarehouseCode}}",      "src_location_code": "{{trSrcLocation}}",      "dest_site_code": "{{trSiteCode}}",      "dest_warehouse_code": "{{trWarehouseCode}}",      "dest_location_code": "{{trDestLocation}}"    }]},
+  {"action": "X", "company_code": "{{trCompanyCode}}", "status": "PENDING", "transfer_item": [{      "action": "X",      "transfer_item": "1",      "product_code": "{{trProductCode}}",      "qty": 1,      "unit_code": "{{trUnitCode}}",      "alt_qty": 1, "alt_unit": "{{trAltUnit}}",      "status": "PENDING", "storage_type": "{{trStorageType}}",      "src_site_code": "{{trSiteCode}}",      "src_warehouse_code": "{{trWarehouseCode}}",      "src_location_code": "{{trSrcLocation}}",      "dest_site_code": "{{trSiteCode}}",      "dest_warehouse_code": "{{trWarehouseCode}}",      "dest_location_code": "{{trDestLocation}}"    }]},
+  {"action": "X", "company_code": "{{trCompanyCode}}", "status": "PENDING", "transfer_item": [{      "action": "X",      "transfer_item": "1",      "product_code": "{{trProductCode}}",      "qty": 1,      "unit_code": "{{trUnitCode}}",      "alt_qty": 1, "alt_unit": "{{trAltUnit}}",      "status": "PENDING", "storage_type": "{{trStorageType}}",      "src_site_code": "{{trSiteCode}}",      "src_warehouse_code": "{{trWarehouseCode}}",      "src_location_code": "{{trSrcLocation}}",      "dest_site_code": "{{trSiteCode}}",      "dest_warehouse_code": "{{trWarehouseCode}}",      "dest_location_code": "{{trDestLocation}}"    }]}
+]
+}
+
+script:post-response {
+  const b = res.body || {};
+  if (res.status === 200) bru.setVar("trCodes", JSON.stringify(b.transfer_code || []));
+}
+
+tests {
+  test("200 + 3 เลขเรียงกัน", function () {
+    expect(res.status).to.equal(200);
+    const c = res.body.transfer_code;
+    expect(c.length).to.equal(3);
+    const n = c.map(x => parseInt(x.split("-")[1], 10));
+    expect(n[1]).to.equal(n[0] + 1);
+    expect(n[2]).to.equal(n[1] + 1);
+  });
+}

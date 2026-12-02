@@ -1,0 +1,55 @@
+meta {
+  name: Create Transfer
+  type: http
+  seq: 1
+}
+
+docs {
+  gr create-transfer: ขอเลข TR จาก document-core (document_registry TRANSFER) แล้วจอง stock + บันทึก
+  เลขต้องต่อจากตัวนับเดียวกับ document-core และ system_config 'Transfer' ของ gr ต้องไม่ขยับ
+  คำเตือน: จอง stock จริง (inventory_reserve PENDING) ใช้ Dev เท่านั้น; ยกเลิกด้วย prime-wms-document-core Transfer/Update Transfers
+  ตัวแปร tr* ตั้งใน environments/Dev.bru
+}
+
+post {
+  url: {{GR_URL}}/transfer/create-transfer
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  [{
+    "action": "X",
+    "transfer_type": "TF",
+    "company_code": "{{trCompanyCode}}",
+    "status": "PENDING",
+    "transfer_item": [{
+      "action": "X",
+      "transfer_item": "1",
+      "product_code": "{{trProductCode}}",
+      "qty": 1,
+      "unit_code": "{{trUnitCode}}",
+      "alt_qty": 1,
+      "alt_unit": "{{trAltUnit}}",
+      "status": "PENDING",
+      "storage_type": "{{trStorageType}}",
+      "src_site_code": "{{trSiteCode}}",
+      "src_warehouse_code": "{{trWarehouseCode}}",
+      "src_location_code": "{{trSrcLocation}}",
+      "dest_site_code": "{{trSiteCode}}",
+      "dest_warehouse_code": "{{trWarehouseCode}}",
+      "dest_location_code": "{{trDestLocation}}"
+    }]
+  }]
+}
+
+tests {
+  test("200 + เลข TR", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.transfer_code[0]).to.match(/^TR\d{4}-\d{5}$/);
+  });
+}

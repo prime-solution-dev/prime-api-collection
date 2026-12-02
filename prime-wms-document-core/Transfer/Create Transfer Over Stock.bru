@@ -1,0 +1,35 @@
+meta {
+  name: Create Transfer Over Stock (ใบที่ 3 เกิน stock)
+  type: http
+  seq: 5
+}
+
+docs {
+  เคส 3: 3 ใบ ใบที่ 3 qty 100 เกิน stock (src yyyuj-0-0 QH710-4 มี 19, ไม่มี pallet/batch/mfg/exp; zone ไม่อนุญาต negative; PIK-001-001 zone negative=true จองเกินได้ จึงใช้ทดสอบเคสนี้ไม่ได้) ต้องได้ 500 failed to allocate inventory และ rollback reserve/ไม่บันทึกใบ (เลขถูกข้าม)
+}
+
+post {
+  url: {{DOC_URL}}/transfer/create-transfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+[
+  {"action": "X", "company_code": "{{trCompanyCode}}", "status": "PENDING", "transfer_item": [{      "action": "X",      "transfer_item": "1",      "product_code": "{{trLowProduct}}",      "qty": 1,      "unit_code": "{{trLowUnit}}",      "alt_qty": 1, "alt_unit": "{{trLowUnit}}",      "status": "PENDING", "receive_date": "{{trLowReceiveDate}}", "storage_type": "{{trStorageType}}",      "src_site_code": "{{trSiteCode}}",      "src_warehouse_code": "{{trLowSrcWarehouse}}",      "src_location_code": "{{trLowSrcLocation}}",      "dest_site_code": "{{trSiteCode}}",      "dest_warehouse_code": "{{trWarehouseCode}}",      "dest_location_code": "{{trDestLocation}}"    }]},
+  {"action": "X", "company_code": "{{trCompanyCode}}", "status": "PENDING", "transfer_item": [{      "action": "X",      "transfer_item": "1",      "product_code": "{{trLowProduct}}",      "qty": 1,      "unit_code": "{{trLowUnit}}",      "alt_qty": 1, "alt_unit": "{{trLowUnit}}",      "status": "PENDING", "receive_date": "{{trLowReceiveDate}}", "storage_type": "{{trStorageType}}",      "src_site_code": "{{trSiteCode}}",      "src_warehouse_code": "{{trLowSrcWarehouse}}",      "src_location_code": "{{trLowSrcLocation}}",      "dest_site_code": "{{trSiteCode}}",      "dest_warehouse_code": "{{trWarehouseCode}}",      "dest_location_code": "{{trDestLocation}}"    }]},
+  {"action": "X", "company_code": "{{trCompanyCode}}", "status": "PENDING", "transfer_item": [{      "action": "X",      "transfer_item": "1",      "product_code": "{{trLowProduct}}",      "qty": 100,      "unit_code": "{{trLowUnit}}",      "alt_qty": 100, "alt_unit": "{{trLowUnit}}",      "status": "PENDING", "receive_date": "{{trLowReceiveDate}}", "storage_type": "{{trStorageType}}",      "src_site_code": "{{trSiteCode}}",      "src_warehouse_code": "{{trLowSrcWarehouse}}",      "src_location_code": "{{trLowSrcLocation}}",      "dest_site_code": "{{trSiteCode}}",      "dest_warehouse_code": "{{trWarehouseCode}}",      "dest_location_code": "{{trDestLocation}}"    }]}
+]
+}
+
+script:post-response {
+  const b = res.body || {};
+  if (res.status === 200) bru.setVar("trCodes", JSON.stringify(b.transfer_code || []));
+}
+
+tests {
+  test("500 failed to allocate inventory", function () {
+    expect(res.status).to.equal(500);
+    expect(JSON.stringify(res.body)).to.contain("failed to allocate inventory");
+  });
+}

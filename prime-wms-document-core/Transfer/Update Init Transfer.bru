@@ -1,0 +1,62 @@
+meta {
+  name: Update Init Transfer
+  type: http
+  seq: 2
+}
+
+docs {
+  แก้ใบ PENDING จาก Create (ใช้ trId / trCode ที่เก็บไว้): แทน item ด้วยที่ส่งมา (qty = trQty2)
+  และจองใหม่แบบ REPLACE (reserve เดิมของเลข TR เดียวกันถูกแทน ไม่ซ้อน)
+  รันหลัง Create Transfer เท่านั้น; ต้องมี transfer_confirm อย่างน้อย 1 รายการต่อ item (เหมือนที่เว็บส่ง) ไม่งั้นไม่มีบรรทัดจอง warehouse ตอบ "site_code is required"; status COMPLETED ต้องมี receive_date ตรงกับ stock ไม่ได้ใส่ไว้ใน request นี้
+}
+
+post {
+  url: {{DOC_URL}}/transfer/update-init-transfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+  [{
+    "id": "{{trId}}",
+    "action": "X",
+    "transfer_code": "{{trCode}}",
+    "company_code": "{{trCompanyCode}}",
+    "status": "PENDING",
+    "transfer_item": [{
+      "action": "X",
+      "transfer_item": "1",
+      "product_code": "{{trProductCode}}",
+      "qty": {{trQty2}},
+      "unit_code": "{{trUnitCode}}",
+      "alt_qty": {{trQty2}},
+      "alt_unit": "{{trAltUnit}}",
+      "status": "PENDING",
+      "storage_type": "{{trStorageType}}",
+      "src_site_code": "{{trSiteCode}}",
+      "src_warehouse_code": "{{trWarehouseCode}}",
+      "src_location_code": "{{trSrcLocation}}",
+      "dest_site_code": "{{trSiteCode}}",
+      "dest_warehouse_code": "{{trWarehouseCode}}",
+      "dest_location_code": "{{trDestLocation}}",
+      "transfer_confirm": [{
+        "warehouse_code": "{{trWarehouseCode}}",
+        "location_code": "{{trDestLocation}}",
+        "qty": {{trQty2}},
+        "unit_code": "{{trUnitCode}}",
+        "alt_qty": {{trQty2}},
+        "alt_unit": "{{trAltUnit}}",
+        "base_qty": {{trQty2}},
+        "base_unit_code": "{{trUnitCode}}",
+        "storage_type": "{{trStorageType}}"
+      }]
+    }]
+  }]
+}
+
+tests {
+  test("200", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.status).to.equal("success");
+  });
+}

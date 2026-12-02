@@ -1,0 +1,28 @@
+meta {
+  name: Generate Transfer Code
+  type: http
+  seq: 1
+}
+
+docs {
+  ออกเลข TR จาก document_registry TRANSFER (รูปแบบ TR{YY}{MM}-NNNNN) 1 เลข — goods-receive-core เรียกเส้นนี้ตอนสร้าง Transfer
+  คำเตือน: ตัวนับเดินจริงทุกครั้งที่ยิง (เลขข้ามได้ ไม่ย้อน)
+}
+
+post {
+  url: {{DOC_URL}}/document-registry/generate-document-code
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"document_registry_code": "TRANSFER", "generate_qty": 1}
+}
+
+tests {
+  test("200 + 1 เลข", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.document_codes.length === 1).to.equal(true);
+    expect(res.body.document_codes[0]).to.match(/^TR\d{4}-\d{5}$/);
+  });
+}
