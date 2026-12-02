@@ -1,0 +1,37 @@
+meta {
+  name: UAT Create Transfer (1 ใบ ข้ามคลัง)
+  type: http
+  seq: 12
+}
+
+docs {
+  เคส 8b บน Crossmax-Main: TR ข้ามคลัง (dest = trXDestWarehouse / trXDestLocation) เพื่อดู request ที่ crossmax-custom ส่ง SAP. จอง/ย้าย stock จริง
+}
+
+post {
+  url: {{DOC_URL}}/transfer/create-transfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+[
+  {
+    "action": "X", "transfer_type": "TF", "company_code": "{{trCompanyCode}}", "status": "PENDING",
+    "transfer_item": [{
+      "action": "X", "transfer_item": "1", "product_code": "{{trProductCode}}",
+      "qty": 1, "unit_code": "{{trUnitCode}}", "alt_qty": 1, "alt_unit": "{{trAltUnit}}",
+      "status": "PENDING", "storage_type": "{{trStorageType}}", "batch_no": "{{trBatchNo}}", "receive_date": "{{trReceiveDate}}",
+      "src_site_code": "{{trSiteCode}}", "src_warehouse_code": "{{trWarehouseCode}}", "src_location_code": "{{trSrcLocation}}",
+      "dest_site_code": "{{trSiteCode}}", "dest_warehouse_code": "{{trXDestWarehouse}}", "dest_location_code": "{{trXDestLocation}}"
+    }]
+  }
+]
+}
+
+tests {
+  test("200 + 1 เลข", function () {
+    expect(res.status).to.equal(200);
+    const c = res.body.transfer_code; expect(c.length).to.equal(1);
+  });
+}

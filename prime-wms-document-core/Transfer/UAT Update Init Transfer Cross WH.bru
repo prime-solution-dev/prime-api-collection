@@ -1,0 +1,34 @@
+meta {
+  name: UAT Update Init Transfer (ข้ามคลัง)
+  type: http
+  seq: 13
+}
+
+docs {
+  เคส 8b บน Crossmax-Main: TR ข้ามคลัง (dest = trXDestWarehouse / trXDestLocation) เพื่อดู request ที่ crossmax-custom ส่ง SAP. จอง/ย้าย stock จริง
+}
+
+post {
+  url: {{DOC_URL}}/transfer/update-init-transfer
+  body: json
+  auth: inherit
+}
+
+body:json {
+[
+  {"id": "{{trId}}", "transfer_code": "{{trCode}}",
+    "action": "X", "transfer_type": "TF", "company_code": "{{trCompanyCode}}", "status": "{{trStatus}}",
+    "transfer_item": [{
+      "action": "X", "transfer_item": "1", "product_code": "{{trProductCode}}",
+      "qty": {{trQty2}}, "unit_code": "{{trUnitCode}}", "alt_qty": {{trQty2}}, "alt_unit": "{{trAltUnit}}",
+      "status": "{{trStatus}}", "storage_type": "{{trStorageType}}", "batch_no": "{{trBatchNo}}", "receive_date": "{{trReceiveDate}}",
+      "src_site_code": "{{trSiteCode}}", "src_warehouse_code": "{{trWarehouseCode}}", "src_location_code": "{{trSrcLocation}}",
+      "dest_site_code": "{{trSiteCode}}", "dest_warehouse_code": "{{trXDestWarehouse}}", "dest_location_code": "{{trXDestLocation}}",
+      "transfer_confirm": [{"warehouse_code": "{{trXDestWarehouse}}", "location_code": "{{trXDestLocation}}", "batch_no": "{{trBatchNo}}", "qty": {{trQty2}}, "unit_code": "{{trUnitCode}}", "alt_qty": {{trQty2}}, "alt_unit": "{{trAltUnit}}", "base_qty": {{trQty2}}, "base_unit_code": "{{trUnitCode}}", "storage_type": "{{trStorageType}}"}]
+    }]}
+]
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+}
