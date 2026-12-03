@@ -1,0 +1,45 @@
+meta {
+  name: Create SO Manual Zero Price Rejected
+  type: http
+  seq: 2
+}
+
+docs {
+  SO MANUAL ที่มีบรรทัดไม่ใช่ FOC (FEE/FREE/PROMO/PROMOTION/FOC) และ price_unit <= 0 ต้องถูกปฏิเสธ 400 ไม่ว่า price_list_unit เป็นเท่าไร (ของแถมต้องเป็นบรรทัด FOC) (code INVALID_PRICE_UNIT)
+  ข้อความ: price_unit must be > 0 for non-FOC line (product <code>) ไม่บันทึก/ไม่ออกเลข sale_code
+  ต้องมีตัวแปร token; productCode ใช้ตัวไหนก็ได้ เพราะด่านตรวจก่อนเขียน DB
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/unified
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "source": "MANUAL",
+    "sale_data": {
+      "customer_code": "{{customerCode}}",
+      "company_code": "{{companyCode}}"
+    },
+    "items": [
+      {
+        "product_code": "{{productCode}}",
+        "qty": 1,
+        "price_list_unit": 40.69,
+        "price_unit": 0
+      }
+    ]
+  }
+}
+
+tests {
+  test("400", function () { expect(res.status).to.equal(400); });
+  test("code INVALID_PRICE_UNIT", function () { expect(res.body.code).to.equal("INVALID_PRICE_UNIT"); });
+  test("message names product", function () { expect(res.body.error).to.include("price_unit must be > 0 for non-FOC line (product "); });
+}
