@@ -1,0 +1,60 @@
+meta {
+  name: Create Type5 Manual BillTo CTI0001
+  type: http
+  seq: 4
+}
+
+docs {
+  สร้าง SO type 5 (SALES_FROM_RETURN_OWN) ด้วยมือผ่าน /sell-order/unified โดยส่ง bill-to/ship-to ของลูกค้าเดิมของ SO ต้นทาง
+  ผลที่คาด: แถวใหม่มี customer/bill_to/ship_to = CTI0001, taxpayer_type/full_tax_receipt จาก master (เขียนข้อมูล: UAT ต้องได้รับอนุญาตก่อนยิง)
+  ตัวแปร: token, companyCode, siteCode, refSaleCode, refCustomerCode, productCode, warehouseReturn
+  ตรวจต่อด้วย SELECT sale (customer_code, bill_to_code, ship_to_code) ของ sale_code ที่ตอบ
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/unified
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "source": "MANUAL",
+    "so_input": "WITH_VAT",
+    "sale_data": {
+      "so_input": "WITH_VAT",
+      "company_code": "{{companyCode}}",
+      "site_code": "{{siteCode}}",
+      "full_fill_site_code": "{{siteCode}}",
+      "customer_code": "{{refCustomerCode}}",
+      "bill_to_code": "{{refCustomerCode}}",
+      "ship_to_code": "{{refCustomerCode}}",
+      "customer_order_type": "SALES_FROM_RETURN_OWN",
+      "ref_sale_code": "{{refSaleCode}}",
+      "warehouse_return": "{{warehouseReturn}}",
+      "picking_type": "FULL",
+      "action": "CREATE"
+    },
+    "items": [
+      {
+        "product_code": "{{productCode}}",
+        "qty": 1,
+        "unit": "Unit",
+        "item_type": "NORMAL",
+        "price_unit": 51.4,
+        "price_list_unit": 55,
+        "shipping_method": "NONPLATFORM",
+        "shipping_courier": "7"
+      }
+    ]
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("sale_code returned", function () { expect(res.body.sale_code).to.be.a("string"); });
+}
