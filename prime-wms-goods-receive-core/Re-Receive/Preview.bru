@@ -1,0 +1,29 @@
+meta {
+  name: Re-Receive Preview
+  type: http
+  seq: 1
+}
+
+docs {
+  ดูรายการที่รับกลับซ้ำได้ของ GR (COMPLETED, document_ref_type=IB): returned_qty = ยอดคืนจาก GI, recreated_qty = ยอดที่สร้าง IB ใหม่แล้ว, available_qty = ที่เหลือ
+  เขียนข้อมูลไม่ได้ (อ่านอย่างเดียว) ค่า receiveCode ตั้งใน environments
+}
+
+post {
+  url: {{GR_URL}}/re-receive/preview
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  { "receive_code": "{{receiveCode}}" }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("lines เป็น array", function () { expect(res.body.lines).to.be.an("array"); });
+}

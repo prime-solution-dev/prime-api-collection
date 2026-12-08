@@ -1,0 +1,29 @@
+meta {
+  name: Re-Receive Create
+  type: http
+  seq: 2
+}
+
+docs {
+  สร้าง IB ใหม่จากยอดคืนของ GR. mode=PLAN สร้าง IB สถานะ PENDING; mode=GR สร้าง GR ต่อทันที
+  เขียนข้อมูลจริง: ใช้บน Dev เท่านั้น และรันหลัง Preview (หลังสร้างแล้ว available_qty ของ Preview ลดลง)
+}
+
+post {
+  url: {{GR_URL}}/re-receive/create
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  { "receive_code": "{{receiveCode}}", "mode": "PLAN" }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("มี inbound_code", function () { expect(res.body.inbound_code).to.be.a("string").and.not.empty; });
+}
