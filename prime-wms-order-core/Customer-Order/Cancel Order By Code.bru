@@ -1,0 +1,28 @@
+meta {
+  name: Cancel Order By Code
+  type: http
+  seq: 3
+}
+
+docs {
+  ยกเลิก order ตาม `order_code` (ส่งได้หลายใบ; รับ `order_id` / `document_ref` แทนได้) — ได้เฉพาะ status `PENDING` ที่ของยังไม่ออกจากคลัง; ใบที่ `CANCELED` อยู่แล้วถูกข้ามและนับเป็นสำเร็จ; ตกใบเดียว = rollback ทั้งชุด
+
+  ใช้ล้าง order ทดสอบที่สร้างจาก `Create Orders` เขียนข้อมูลจริง: ตั้ง `orderCode` ใน env ก่อนรัน
+}
+
+post {
+  url: {{ORDER_URL}}/Order/CancelOrderByCode
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "order_code": ["{{orderCode}}"]
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("success", function () { expect(res.body.status).to.equal("success"); });
+}
