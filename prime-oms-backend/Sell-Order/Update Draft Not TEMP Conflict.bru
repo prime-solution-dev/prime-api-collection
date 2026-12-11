@@ -1,0 +1,33 @@
+meta {
+  name: Update Draft Not TEMP Conflict
+  type: http
+  seq: 6
+}
+
+docs {
+  แก้ draft (PUT /sell-order/:id) ของใบที่ไม่ใช่ Draft (TEMP) แล้ว เช่น ใบที่ถูก submit จากแท็บอื่น ต้องได้ 409 (code CONFLICT) ไม่ใช่ 500
+  เช็กสถานะเกิดก่อนอ่าน body จึงส่ง {} ได้ และไม่มีข้อมูลถูกแก้
+  เว็บใช้ 409 นี้เพื่อโหลด order ใหม่ให้ฟอร์มล็อกตามสถานะจริง
+  ต้องมีตัวแปร token และ submittedSaleId = sale.id (UUID) ของใบที่ status ไม่ใช่ TEMP
+  ส่งด้วย --env-var submittedSaleId=<uuid>
+}
+
+put {
+  url: {{OMS_URL}}/sell-order/{{submittedSaleId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("409", function () { expect(res.status).to.equal(409); });
+  test("code CONFLICT", function () { expect(res.body.code).to.equal("CONFLICT"); });
+  test("message", function () { expect(res.body.error).to.include("only Draft (TEMP) orders can be edited"); });
+}
