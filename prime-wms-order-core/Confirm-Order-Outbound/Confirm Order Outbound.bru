@@ -1,0 +1,47 @@
+meta {
+  name: Confirm Order Outbound
+  type: http
+  seq: 1
+}
+
+docs {
+  outbound-core เรียกหลัง pack confirm ต่อ order ต่อ outbound: ตัด order_item เป็น COMPLETED ตามยอดสะสม, ปิดหัว order เมื่อครบ แล้ว commit
+
+  หลัง commit order-core เข้าคิว hook ในหน่วยความจำ (internal/hookdispatch, worker เดียว) ส่งผ่าน document-core `/document/interface/hook-interface`: GI/COMPLETED/COMPLETED (ทุกครั้งที่มี outbound_item) และ ORDER/COMPLETED/COMPLETED_PRIME (เมื่อ order ครบและมี document_ref) response จึงมา "ก่อน" แถว `interface_transaction` ใน document-core และ `update_prime_oms` เป็น null เสมอ
+
+  worker ส่งต่อ header Authorization และ X-Trace-ID ของ request นี้ ตั้ง `traceId` เองเพื่อค้น log (`wms-log.sh dev --trace`)
+
+  เขียนข้อมูลจริง: ตั้งตัวแปรผ่าน `--env-var` (`token`, `traceId`, `orderCode`, `outboundId`, `outboundItem`, `documentRefItem`, `confirmQty`, `totalConfirmQty`)
+}
+
+post {
+  url: {{ORDER_URL}}/Order/ConfirmOrderOutbound
+  body: json
+  auth: inherit
+}
+
+headers {
+  X-Trace-ID: {{traceId}}
+}
+
+body:json {
+  {
+    "order_code": "{{orderCode}}",
+    "outbound_item": [
+      {
+        "outbound_id": "{{outboundId}}",
+        "outbound_item": "{{outboundItem}}",
+        "document_ref": "{{orderCode}}",
+        "document_ref_item": "{{documentRefItem}}",
+        "confirm_qty": {{confirmQty}},
+        "total_confirm_qty": {{totalConfirmQty}}
+      }
+    ]
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("success", function () { expect(res.body.status).to.equal("success"); });
+  test("update_prime_oms null", function () { expect(res.body.update_prime_oms).to.equal(null); });
+}

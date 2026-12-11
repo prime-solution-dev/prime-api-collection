@@ -1,0 +1,45 @@
+meta {
+  name: Create STO Auto Pick-Pack
+  type: http
+  seq: 5
+}
+
+docs {
+  สร้าง STO order_type=STO status=PENDING → document-core ยิง hook ORDER/STO_AUTO_PICKPACK (hookdispatch, คิวเดียวเรียงตามลำดับ) ไป picking-core auto-fulfill-sto → PIK/PAK
+  ต้องมี STO Return Location (location_type StoReturn) ใน site: Dev PRM-00A / PRM-FG-001 / QASTO-1-1 (สร้างด้วย Warehouse/upsert-location location_type=StoReturn)
+  ผลตรวจ: interface_transaction topic=auto-fulfill-sto (dev-document), picking/packing อ้าง outbound ที่ outbound_item.document_ref = order_code
+  ใช้สินค้า ATP_STOCK (stock พอที่ PRM-FG-001); เขียนข้อมูลจริงบน env ที่เลือก
+}
+
+post {
+  url: {{DOC_URL}}/sto/create-sto
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "company_code": "{{trCompanyCode}}",
+    "site_code": "{{trSiteCode}}",
+    "dest_site_code": "PRM-001",
+    "order_type": "STO",
+    "order_date": "2026-12-11",
+    "status": "PENDING",
+    "remark": "QA hookdispatch",
+    "create_by": "chonlatee_qa_agents",
+    "sto_return_warehouse_code": "{{trWarehouseCode}}",
+    "sto_return_location_code": "QASTO-1-1",
+    "items": [
+      {"product_code": "ATP_STOCK", "order_qty": 1, "unit_code": "EA", "warehouse_code": "{{trWarehouseCode}}", "seq": 1}
+    ]
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("PENDING", function () { expect(res.body.status || res.body.data.status).to.equal("PENDING"); });
+}

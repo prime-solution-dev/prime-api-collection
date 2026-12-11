@@ -1,0 +1,108 @@
+meta {
+  name: Create SO Manual NonPlatform CMX
+  type: http
+  seq: 7
+}
+
+docs {
+  สร้าง SO MANUAL แบบหน้า Create SO (/sell-order/unified) 1 บรรทัด ส่งแบบ NONPLATFORM courier 7 (CMX ไม่ใช่ FUZE = ไม่จองขนส่งภายนอก)
+  ใช้สร้าง order ทดสอบที่ไม่ใช่ marketplace: sale ไม่มี document_ref ของ platform -> GI แล้ว CovertShipmentRts ไม่ยิง ReadyToShip ไป platform
+  ผลที่คาด: 200 + sale_code, hook SALE-ORDER/COMPLETED/PRIME-WMS สร้าง customer order ใน WMS (order.document_ref = sale_code)
+  เขียนข้อมูล: UAT ต้องได้รับอนุญาตก่อนยิง; ตัวแปร: token, companyCode, siteCode, customerCode, billToCode, productCode, qty, deliveryDate, remark, ship* (ค่า default เป็นที่อยู่ทดสอบ; ใส่ที่อยู่จริงของลูกค้าผ่าน --env-var ได้ — ไม่ส่ง = CovertShipmentSale 500 dest_address is required)
+  ค่า default ด้านล่างคือชุดที่ใช้ QA confirm-order-hook-async เคส 8 (Crossmax-main, CEC0001 default WH-PKNON)
+  ต้องส่งเองทุกครั้ง (vars:pre-request ชนะ --env-var จึงไม่ใส่ไว้): --env-var qty=1 --env-var pickingType=FULL|PARTIAL --env-var remark=<customer_order_ref ไว้ค้นชุด>
+  PARTIAL = ให้ WMS order ส่งบางส่วนได้ (FULL ต้อง pack ครบถึง confirm ได้)
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/unified
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "source": "MANUAL",
+    "force_validate": false,
+    "so_input": "WITH_VAT",
+    "so_edit": true,
+    "trade_discount": 0,
+    "shipping_fee": 0,
+    "sale_data": {
+      "so_input": "WITH_VAT",
+      "so_edit": true,
+      "company_code": "{{companyCode}}",
+      "site_code": "{{siteCode}}",
+      "full_fill_company_code": "{{companyCode}}",
+      "full_fill_site_code": "{{siteCode}}",
+      "sold_to_code": "{{customerCode}}",
+      "customer_code": "{{customerCode}}",
+      "customer_order_ref": "{{remark}}",
+      "order_date": "{{deliveryDate}}",
+      "delivery_date": "{{deliveryDate}}",
+      "bill_to_code": "{{billToCode}}",
+      "ship_to_code": "{{customerCode}}",
+      "ship_to_address": "{{shipAddress}}",
+      "ship_to_name": "{{shipName}}",
+      "phone_no": "{{shipPhone}}",
+      "address1": "{{shipAddress1}}",
+      "province": "{{shipProvince}}",
+      "district": "{{shipDistrict}}",
+      "sub_district": "{{shipSubDistrict}}",
+      "postcode": "{{shipPostcode}}",
+      "picking_type": "{{pickingType}}",
+      "invoice_uom": "Base UOM",
+      "batch_cannot_reverse": true,
+      "customer_order_type": "EXTERNAL_ORDER",
+      "market_type": "{{marketType}}",
+      "taxpayer_type": "INDIVIDUAL",
+      "full_tax_receipt": false,
+      "remark": "{{remark}}",
+      "action": "CREATE"
+    },
+    "items": [
+      {
+        "product_code": "{{productCode}}",
+        "qty": {{qty}},
+        "unit": "Unit",
+        "item_type": "NORMAL",
+        "pass_price": "N",
+        "price_unit": 51.87,
+        "price_list_unit": 59,
+        "discount_by_line": 0,
+        "batch_no": "",
+        "serial_no": "",
+        "warehouse_code": "",
+        "shipping_method": "NONPLATFORM",
+        "shipping_courier": "7"
+      }
+    ]
+  }
+}
+
+vars:pre-request {
+  companyCode: CMC
+  siteCode: CPK-Crossmax-Pho-Keaw
+  customerCode: CEC0001
+  billToCode: CEC0001_1
+  productCode: FGHSKP01-010240NTF01
+  deliveryDate: 2026-12-12
+  marketType: 2
+  shipName: QA Test Receiver
+  shipPhone: 0000000000
+  shipAddress: 1 QA Test Road, แขวงดินแดง, เขตดินแดง, กรุงเทพฯ, TH, 10400
+  shipAddress1: 1 QA Test Road
+  shipProvince: กรุงเทพฯ
+  shipDistrict: เขตดินแดง
+  shipSubDistrict: แขวงดินแดง
+  shipPostcode: 10400
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("sale_code returned", function () { expect(res.body.sale_code).to.be.a("string"); });
+}
