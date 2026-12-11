@@ -1,0 +1,49 @@
+meta {
+  name: 01 Covert Shipment - Skip WMS-only
+  type: http
+  seq: 1
+}
+
+docs {
+  ต่อ 1 ของ hook GI/COMPLETED (WMS → document-core → OMS): ตัด actual_qty ของ sale แล้วยิงต่อ 2 (CovertShipmentRts)
+  ผ่าน document-core ตาม hook_config OMS-SHIPMENT/GI-COMPLETED/RTS; ไม่มีแถว config = ทำ CreateShipment ในตัวแบบเดิม
+  element ที่ order_type เป็น STO / STO_PICKING / SUPPLIER_RETURN หรือบรรทัดที่ sale_code ว่าง ถูกข้าม
+  และคืนใน skipped_order_codes — request นี้มีแต่ order ที่ถูกข้าม จึงไม่เขียนข้อมูล ยิงซ้ำได้
+  ต่อ 2 ล้มไม่ทำให้ต่อ 1 ล้ม; ต่อ 1 ตอบ error = actual ยังไม่ลง (Resend ได้ไม่เบิ้ล)
+}
+
+post {
+  url: {{OMS_URL}}/shipment/CovertShipment
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  [
+    {
+      "site_code": "PRM-00A",
+      "company_code": "7eb85b75-e708-4e5d-9010-4b43427c15be",
+      "order_type": "STO",
+      "goods_issue_items": [
+        { "order_code": "STO-BRUNO-1", "order_item": "1", "sale_code": "", "sale_item": "", "product_code": "P-1", "qty": 1, "unit_code": "PCS" }
+      ]
+    },
+    {
+      "site_code": "PRM-00A",
+      "company_code": "7eb85b75-e708-4e5d-9010-4b43427c15be",
+      "order_type": "SUPPLIER_RETURN",
+      "goods_issue_items": [
+        { "order_code": "RTS-BRUNO-1", "order_item": "1", "sale_code": "GR-BRUNO-1", "sale_item": "gr-item-1", "product_code": "P-1", "qty": 1, "unit_code": "PCS" }
+      ]
+    }
+  ]
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("skipped order codes", function () { expect(res.body.skipped_order_codes).to.eql(["STO-BRUNO-1", "RTS-BRUNO-1"]); });
+}

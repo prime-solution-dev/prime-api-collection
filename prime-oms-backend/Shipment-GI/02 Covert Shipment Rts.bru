@@ -1,0 +1,42 @@
+meta {
+  name: 02 Covert Shipment Rts
+  type: http
+  seq: 2
+}
+
+docs {
+  ต่อ 2 ของ hook GI/COMPLETED: รับ []shipment ที่ต่อ 1 สร้าง (flag_rts=true) แล้ว ReadyToShip ไป platform + บันทึก shipment (CreateShipment)
+  และ mark delivered ให้ sale ที่ COMPLETED แล้ว — ปกติ document-core เป็นผู้ยิงตาม hook_config OMS-SHIPMENT/GI-COMPLETED/RTS
+  และ Resend จากหน้า Interface Monitor ได้เอง
+  เขียนข้อมูลและยิง platform จริง: ตั้ง saleCode / saleItem ใน env ก่อนรัน (UAT ต้องได้รับอนุญาตก่อนยิง)
+}
+
+post {
+  url: {{OMS_URL}}/shipment/CovertShipmentRts
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  [
+    {
+      "shipment_type": "CUSTOMER",
+      "status": "PENDING",
+      "flag_rts": true,
+      "site_code": "PRM-00A",
+      "company_code": "7eb85b75-e708-4e5d-9010-4b43427c15be",
+      "shipment_item": [
+        { "sale_code": "{{saleCode}}", "sale_item": "{{saleItem}}", "product_code": "P-1", "qty": 1, "status": "PENDING" }
+      ]
+    }
+  ]
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("success", function () { expect(res.body.status).to.equal("success"); });
+}

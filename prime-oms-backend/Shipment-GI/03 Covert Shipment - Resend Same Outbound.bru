@@ -1,0 +1,53 @@
+meta {
+  name: 03 Covert Shipment - Resend Same Outbound
+  type: http
+  seq: 3
+}
+
+docs {
+  GI/COMPLETED ที่มี outbound_id ต่อ item (order-core feature/gi-hook-idempotent): OMS กันลงยอดซ้ำด้วย (sale_item, outbound_id)
+  รอบแรกตัด actual_qty + บันทึก sale_item_confirm.outbound_id ตามปกติ; ยิงซ้ำด้วย outbound_id เดิม → ไม่บวก actual,
+  ไม่สร้าง AR/TSN/shipment ซ้ำ ตอบ 200 พร้อม already_processed_order_codes
+  วิธีใช้: ตั้ง saleCode / saleItem (sale_item uuid ที่ยังตัดไม่ครบ) / outboundId ใน env หรือ vars แล้วรัน 2 ครั้ง
+  ครั้งแรกเขียนข้อมูลจริง (Dev เท่านั้น); ครั้งที่สองต้องได้ already_processed_order_codes = [orderCode]
+  payload ไม่มี outbound_id (order-core เก่า) = พฤติกรรมเดิม
+}
+
+post {
+  url: {{OMS_URL}}/shipment/CovertShipment
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  [
+    {
+      "site_code": "PRM-00A",
+      "company_code": "7eb85b75-e708-4e5d-9010-4b43427c15be",
+      "document_ref": "{{saleCode}}",
+      "goods_issue_items": [
+        {
+          "order_code": "{{orderCode}}",
+          "order_item": "1",
+          "sale_code": "{{saleCode}}",
+          "sale_item": "{{saleItem}}",
+          "product_code": "P-1",
+          "batch_code": "",
+          "qty": 1,
+          "unit_code": "PCS",
+          "outbound_id": "{{outboundId}}",
+          "outbound_item": "{{outboundItem}}"
+        }
+      ]
+    }
+  ]
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("success", function () { expect(res.body.status).to.equal("success"); });
+}
