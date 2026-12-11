@@ -1,0 +1,50 @@
+meta {
+  name: Create Orders
+  type: http
+  seq: 2
+}
+
+docs {
+  สร้าง order (เส้นที่ document-core เรียกตอนรับ sale จาก OMS) — ไม่ส่ง `order_code` = ระบบออกเลข running (`RUNNING_CO` / `RUNNING_RTS` เมื่อ `order_type` = `SUPPLIER_RETURN`); `action` ต้องเป็น `X` จึงจะ insert
+
+  ส่ง `order_code` ที่มี order อยู่แล้ว (status ไม่ใช่ `CANCELED` / `CANCELLED`) จะได้ `status: "success"` และ `order_code` นั้นใน response แต่ไม่สร้าง order / order_item ใหม่ และไม่ยิง hook ของใบนั้น (กัน OMS resend สร้าง order ซ้ำ; ใบอื่นใน request เดียวกันที่ยังไม่มีสร้างตามปกติ) ส่งซ้ำ request นี้สองครั้งแล้ว SELECT `order` ด้วย `orderCode` ต้องได้ 1 แถว
+
+  เขียนข้อมูลจริง: ตั้ง `orderCode` ใน env ให้ไม่ชนเอกสารจริงก่อนรัน
+}
+
+post {
+  url: {{ORDER_URL}}/Order/CreateOrders
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "orders": [
+      {
+        "action": "X",
+        "order_code": "{{orderCode}}",
+        "order_type": "CUSTOMER_ORDER",
+        "status": "PENDING",
+        "company_code": "C01",
+        "site_code": "PRM-00A",
+        "order_item": [
+          {
+            "product_code": "P001",
+            "qty": 1,
+            "unit_code": "PC",
+            "warehouse_code": "WH1"
+          }
+        ]
+      }
+    ]
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("success with order_code", function () {
+    expect(res.body.status).to.equal("success");
+    expect(res.body.order_code).to.include(bru.interpolate("{{orderCode}}"));
+  });
+}
