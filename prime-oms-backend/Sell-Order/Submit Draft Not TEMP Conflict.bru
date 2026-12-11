@@ -1,0 +1,28 @@
+meta {
+  name: Submit Draft Not TEMP Conflict
+  type: http
+  seq: 5
+}
+
+docs {
+  Submit ใบที่ไม่ใช่ Draft (TEMP) แล้ว เช่น ใบที่ submit ไปแล้วหรือกด submit ซ้ำ ต้องได้ 409 (code CONFLICT) ไม่ใช่ 500
+  ไม่เขียน sale_item ซ้ำ ไม่ส่ง WMS ซ้ำ (กด submit พร้อมกันสองครั้ง: สำเร็จตัวเดียว อีกตัวได้ 409 เหมือนกัน)
+  ต้องมีตัวแปร token และ submittedSaleId = sale.id (UUID) ของใบที่ status ไม่ใช่ TEMP
+  ส่งด้วย --env-var submittedSaleId=<uuid>
+}
+
+put {
+  url: {{OMS_URL}}/sell-order/{{submittedSaleId}}/submit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+tests {
+  test("409", function () { expect(res.status).to.equal(409); });
+  test("code CONFLICT", function () { expect(res.body.code).to.equal("CONFLICT"); });
+  test("message", function () { expect(res.body.error).to.include("only Draft (TEMP) orders can be submitted"); });
+}
