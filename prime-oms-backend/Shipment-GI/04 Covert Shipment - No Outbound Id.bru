@@ -1,0 +1,49 @@
+meta {
+  name: 04 Covert Shipment - No Outbound Id
+  type: http
+  seq: 4
+}
+
+docs {
+  payload แบบ order-core เก่า (ไม่มี outbound_id/outbound_item): OMS ต้องทำงานเหมือนเดิมทุกอย่าง
+  ไม่มี key รอบ จึงไม่กันซ้ำด้วย outbound_id; ยังเหลือตัวกันเดิม "ตัดครบแล้ว = duplicate round" (500)
+  ตั้ง saleCode / orderCode / saleItem (sale_item ที่ยังตัดไม่ครบ) / qty แล้วรันได้หลายครั้ง: ทุกครั้งที่ยังไม่ครบ actual_qty ต้องบวกเพิ่ม
+  เขียนข้อมูลจริง (Dev เท่านั้น)
+}
+
+post {
+  url: {{OMS_URL}}/shipment/CovertShipment
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  [
+    {
+      "site_code": "PRM-00A",
+      "company_code": "7eb85b75-e708-4e5d-9010-4b43427c15be",
+      "document_ref": "{{saleCode}}",
+      "goods_issue_items": [
+        {
+          "order_code": "{{orderCode}}",
+          "order_item": "1",
+          "sale_code": "{{saleCode}}",
+          "sale_item": "{{saleItem}}",
+          "product_code": "P-1",
+          "batch_code": "",
+          "qty": {{qty}},
+          "unit_code": "PCS"
+        }
+      ]
+    }
+  ]
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("success", function () { expect(res.body.status).to.equal("success"); });
+}
