@@ -1,0 +1,45 @@
+meta {
+  name: get-hook-config
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{DOC_URL}}/interface/get-hook-config
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "module": [
+      "GI"
+    ],
+    "topic": [
+      "COMPLETED"
+    ],
+    "sub_topic": [
+      "COMPLETED"
+    ]
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  อ่าน `hook_config` ตาม module/topic/sub_topic (อ่านอย่างเดียว); แต่ละแถวมี `doc_no_path` ที่ caller ส่งต่อให้ `hook-interface`
+}
+
+settings {
+  encodeUrl: false
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

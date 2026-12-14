@@ -1,0 +1,55 @@
+meta {
+  name: hook-interface (retry)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{DOC_URL}}/interface/hook-interface
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "url_hook": "{{DOC_URL}}/healthz",
+    "propagate_error": true,
+    "request_data": {
+      "order_code": "SO-EXAMPLE"
+    },
+    "retry": {
+      "max_attempts": 3,
+      "delay_sec": 10,
+      "when_contains": ["outstanding"]
+    }
+  }
+}
+
+tests {
+  test("status 500 (healthz ตอบ 404 + propagate_error)", function () {
+    expect(res.getStatus()).to.equal(500);
+  });
+}
+
+docs {
+  ยิง `request_data` ไป `url_hook` (POST) แล้วตอบผล body ของปลายทางครั้งแรกเหมือนเดิม
+  
+  `retry` (ไม่บังคับ; ไม่ส่ง = พฤติกรรมเดิม): ปลายทางตอบ non-2xx และ body มีคำใน `when_contains` (ไม่สนตัวพิมพ์)
+  → document-core ลองใหม่เบื้องหลังเป็น attempt ถัดไปของ interface_transaction เดิม (create_by = `hook-retry`)
+  - `max_attempts` รวมครั้งแรก; <=1 = ไม่ retry; สูงสุด 10
+  - `delay_sec` หน่วงก่อนแต่ละรอบ; <=0 ใช้ 5; สูงสุด 60
+  - transport error / timeout / 2xx / body ไม่ตรง = ไม่ retry; มีคนกด Resend ไปแล้ว = หยุด
+  
+  request นี้ชี้ `url_hook` ไปที่ `/healthz` ของ document-core เอง (POST ได้ 404 ซึ่ง body ไม่มี "outstanding" จึงไม่ retry; propagate_error=true จึงตอบ 500 พร้อม error ของ 404 กลับมา — ตรงกับที่ OMS ได้เมื่อปลายทางตอบ non-2xx)
+  เพื่อดูรูป request โดยไม่มีผลข้างเคียง — OMS auto close (create-actual) ส่งค่าชุดนี้ไป ObCloseOrder
+}
+
+settings {
+  encodeUrl: false
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

@@ -1,0 +1,47 @@
+meta {
+  name: hook-interface (doc_no_path)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{DOC_URL}}/interface/hook-interface
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "url_hook": "{{DOC_URL}}/healthz",
+    "doc_no_path": "payload[*].sale_code",
+    "request_data": [
+      { "sale_code": "SO-EXAMPLE" }
+    ]
+  }
+}
+
+tests {
+  test("status 200 (ไม่ส่ง propagate_error: non-2xx ของปลายทางถูกกลืน)", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  `doc_no_path` (ไม่บังคับ) = path ของ Doc No. ใน request body ที่ Interface Monitor แสดง (`interface_transaction_log.request_body`)
+  - body ที่ไม่ใช่ object (array) ถูกบันทึกเป็น `{"payload": [...]}` จึงเขียน path ขึ้นต้นด้วย `payload` เช่น `payload[*].sale_code`
+  - `.` คั่น key, `[N]` index, `[*]` ทุกตัวใน array; ค่า string/number; 1 ค่า → business_key, หลายค่า → entity_keys
+  - ว่าง / ไม่ตรง = แถวไม่มี Doc No. (ไม่ error)
+  caller ใน WMS ส่งค่าจาก `hook_config.doc_no_path` (ดูได้ใน response ของ `get-hook-config`)
+
+  request นี้ชี้ `url_hook` ไปที่ `/healthz` ของ document-core เอง (POST ได้ 404 ถูกกลืน) เพื่อดูรูป request โดยไม่มีผลข้างเคียง
+  ตรวจผล: `Interface-Monitor/List Interface Logs` ค้น Doc No. `SO-EXAMPLE` ต้องเจอแถว topic `healthz`
+}
+
+settings {
+  encodeUrl: false
+  timeout: 0
+}
