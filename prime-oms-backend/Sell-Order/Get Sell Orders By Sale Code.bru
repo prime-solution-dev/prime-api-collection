@@ -7,6 +7,7 @@ meta {
 docs {
   ดึง sale order หลายใบด้วย sale_code (batch) ใช้ดู customerOrderRef ที่ document-core เอาไปพิมพ์เป็น Customer PO บน DN (OB-PACK-DN / OB-PACK-DN-A4) และ PO# บนป้าย IB-BASKET
   page_size ต้องส่งเป็น snake_case (pageSize ไม่มีผล ได้ 20 เสมอ); sale code ที่ไม่มีใน OMS จะไม่อยู่ใน data (document-core จะ fallback ไปใช้ WMS document_ref2)
+  แต่ละแถวมี platformOrderRef (platform_order_ref ดิบ, ว่างได้) ที่ระดับเดียวกับ customerOrderRef: crossmax-custom ใช้เป็น NumAtCard ของใบคืน
   อ่านอย่างเดียว. รัน CLI: --env-var saleCode=<sale_code> (เช่น Dev 100005740658)
 }
 
@@ -31,4 +32,7 @@ body:json {
 tests {
   test("200", function () { expect(res.status).to.equal(200); });
   test("has data array", function () { expect(res.body.data).to.be.an("array"); });
+  test("every row has platformOrderRef", function () {
+    res.body.data.forEach((r) => expect(r).to.have.property("platformOrderRef"));
+  });
 }

@@ -1,0 +1,38 @@
+meta {
+  name: Get Sell Orders Return By Sale Code
+  type: http
+  seq: 2
+}
+
+docs {
+  ดึงใบคืนด้วย sale_code: ต้องส่ง order_type ["RETURN"] ไม่อย่างนั้น GetSellOrders ไม่คืนใบคืน
+  crossmax-custom ใช้ platformOrderRef (ระดับบนสุดของแถว) เป็น NumAtCard ของใบคืน
+  อ่านอย่างเดียว. รัน CLI: --env-var returnSaleCode=<sale_code ใบคืน> (เช่น Dev RT122630001 = PO-1/RN-1)
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/GetSellOrders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "sale_code": ["{{returnSaleCode}}"],
+    "order_type": ["RETURN"],
+    "page": 1,
+    "page_size": 1
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("เจอใบคืน 1 แถว", function () { expect(res.body.data).to.have.lengthOf(1); });
+  test("แถวมี platformOrderRef", function () {
+    expect(res.body.data[0]).to.have.property("platformOrderRef");
+  });
+}

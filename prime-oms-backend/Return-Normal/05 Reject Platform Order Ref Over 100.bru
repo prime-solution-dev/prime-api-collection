@@ -1,0 +1,39 @@
+meta {
+  name: 05 Reject Platform Order Ref Over 100
+  type: http
+  seq: 5
+}
+
+docs {
+  platform_order_ref ยาวเกิน 100 ตัวอักษร (101 ตัว) → 422 VALIDATION_FAILED และไม่สร้างใบ
+  รันแยกได้ ไม่ขึ้นกับ 01-04
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/create-return
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "source": "MANUAL",
+    "sale_code": "",
+    "customer_code": "BRUNO-TEST",
+    "sold_to_code": "BRUNO-TEST",
+    "market_type": "3",
+    "status": "DRAFT",
+    "customer_order_ref": "BRUNO-PO",
+    "platform_order_ref": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "items": []
+  }
+}
+
+tests {
+  test("422", function () { expect(res.status).to.equal(422); });
+  test("error message", function () { expect(res.body.error).to.equal("platform_order_ref must not exceed 100 characters"); });
+}

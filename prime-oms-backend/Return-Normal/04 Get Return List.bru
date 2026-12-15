@@ -5,7 +5,7 @@ meta {
 }
 
 docs {
-  รายการใบคืน: ทุกแถวต้องมี platformOrderRefDisplay (TSN = poNumber/returnNo, platform อื่น = customerOrderRef เดิม)
+  รายการใบคืน: ทุกแถวมี platformOrderRef (= platform_order_ref, ว่างใช้ customer_order_ref) และ platformOrderRefDisplay ค่าเดียวกัน
 }
 
 post {
@@ -25,12 +25,10 @@ body:json {
 tests {
   const list = (res.body?.data ?? res.body).SalesOrderList || [];
   test("200", function () { expect(res.status).to.equal(200); });
-  test("every row has platformOrderRefDisplay", function () {
-    list.forEach((r) => expect(r).to.have.property("platformOrderRefDisplay"));
-  });
-  test("non-TSN row = customerOrderRef", function () {
-    list.filter((r) => r.interfacePlatform !== "TSN").forEach((r) => {
-      expect(r.platformOrderRefDisplay).to.equal(r.customerOrderRef);
+  test("platformOrderRefDisplay = platformOrderRef = customerOrderRef ทุกแถว", function () {
+    list.forEach((r) => {
+      expect(r.platformOrderRefDisplay).to.equal(r.platformOrderRef);
+      expect(r.platformOrderRef).to.equal(r.customerOrderRef);
     });
   });
 }

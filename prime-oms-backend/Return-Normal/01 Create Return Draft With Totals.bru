@@ -7,6 +7,7 @@ meta {
 docs {
   สร้างใบคืน draft (status DRAFT → BE เก็บเป็น TEMP ไม่ยิง GR ไป WMS) พร้อมยอดหัวบิลที่หน้าเว็บคำนวณ
   trade_discount / shipping_fee / subtotal_with_vat / sub_total / total_vat / total_amount ต้องถูกบันทึกลง header
+  platform_order_ref (ค่าเต็มของช่อง Platform Order Ref#) แยกจาก customer_order_ref: ขั้น 02 เช็กว่าเก็บค่าเต็ม
 }
 
 post {
@@ -28,6 +29,8 @@ body:json {
     "market_type": "3",
     "so_input": "WITH_VAT",
     "status": "DRAFT",
+    "customer_order_ref": "BRUNO-PO",
+    "platform_order_ref": "BRUNO-PO/BRUNO-RN",
     "remark": "bruno: return header totals",
     "trade_discount": 20,
     "shipping_fee": 100,
