@@ -1,0 +1,32 @@
+meta {
+  name: SendToInterface
+  type: http
+  seq: 1
+}
+
+docs {
+  ส่ง platform statement ที่ยังไม่ส่ง (is_send_interface=false) ไป hook STATEMENT/INCOMING_PAYMENT/SEND (crossmax-custom)
+  SHOPEE/LAZADA/TIKTOK/LINE: รวบเป็น Incoming Payment 1 ใบต่อ platform × statement_date (send_batch_code INPAYyymmddNNN); TSN ส่งแบบเดิมต่อ statement
+  เขียนข้อมูล + ยิง SAP จริงเมื่อ env มี hook: บน UAT ต้องได้รับอนุมัติก่อน; Dev ไม่มี hook = 500 "hook config ... not found" (คาดไว้)
+  ต้องมี date_from/date_to/date_field (ใช้กับ TSN เท่านั้น; ทางรวบรายวันเลือก document is_send_interface=false ที่ statement_date < วันนี้)
+  platform_code กรองได้แค่ TSN: ใส่ SHOPEE/LAZADA/TIKTOK/LINE หรือเว้นว่าง = ส่ง batch ของทั้ง 4 platform ทุกครั้ง (เห็นบน UAT 2026-12-16)
+}
+
+post {
+  url: {{OMS_URL}}/statements/SendToInterface
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "date_from": "2026-01-01",
+    "date_to": "2026-12-31",
+    "date_field": "create_dtm",
+    "platform_code": "{{statementPlatformCode}}"
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+}

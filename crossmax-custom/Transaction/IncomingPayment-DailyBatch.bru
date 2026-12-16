@@ -1,0 +1,38 @@
+meta {
+  name: IncomingPayment-DailyBatch
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{CROSSMAX_URL}}/Api/Transaction/IncomingPayment
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "batch_code": "INPAY261203001",
+    "platform_code": "SHOPEE",
+    "statement_date": "2026-12-03T00:00:00Z",
+    "documents": [
+      {"id": "00000000-0000-0000-0000-0000000000d1", "statement_id": "00000000-0000-0000-0000-0000000000a1", "document_ref": "R1", "total_amount": 896.81, "pay_line": true},
+      {"id": "00000000-0000-0000-0000-0000000000d2", "statement_id": "00000000-0000-0000-0000-0000000000a1", "document_ref": "R2", "total_amount": 50, "pay_line": false}
+    ]
+  }
+}
+
+docs {
+  Incoming Payment รายวัน (1 platform x 1 statement_date) — body ที่มี batch_code จะเข้าทางนี้ ไม่มี batch_code = ทางเดิมต่อ statement
+  OMS ส่งเองตอนรอบส่ง interface; ใช้ยิงมือเพื่อ resend/ทดสอบ
+  pay_line=true = document แรกยอด > 0 ของ order นั้น (ตัดชำระ AR ที่แถวนี้ ยอดบรรทัด = sale.total_amount); false = mark ไม่ส่ง SAP
+  ยิงแล้วสร้างเอกสารใน SAP จริงและ mark OMS ใช้กับ env ที่ได้รับอนุญาตให้เขียนเท่านั้น (id ตัวอย่างต้องแทนด้วย id จริง)
+}
+
+tests {
+  test("status 200", function() { expect(res.getStatus()).to.equal(200); });
+}
