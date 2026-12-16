@@ -1,0 +1,49 @@
+meta {
+  name: Create Basket Size (split PG09)
+  type: http
+  seq: 2
+}
+
+docs {
+  สร้าง basket size ที่ is_split_product_group = true (แยกตาม product group / PG09) — body เป็น array
+  basket_size_code ถูก gen โดย core; เก็บ id/code ลง runtime var basketSizeId / basketSizeCode ให้ Update และ Get ใช้ต่อ
+  customer_code / ship_to_code ขึ้นต้น QA-SPLIT- เพื่อไม่ชนข้อมูลเดิม — ระวัง: เขียนข้อมูลจริงลง DB ของ env ที่เลือก
+}
+
+post {
+  url: {{WH_URL}}/basket-size/create-basket-sizes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  [
+    {
+      "company_code": "{{companyCode}}",
+      "site_code": "{{siteCode}}",
+      "customer_code": "QA-SPLIT-CUST",
+      "ship_to_code": "QA-SPLIT-SHIP",
+      "ship_to_address": "QA-SPLIT-ADDR",
+      "is_split_store": false,
+      "is_split_block": false,
+      "is_split_product": false,
+      "is_split_batch": false,
+      "is_split_expire": false,
+      "is_split_product_group": true,
+      "is_active": true,
+      "items": []
+    }
+  ]
+}
+
+script:post-response {
+  if (res.status === 200 && res.body && res.body.ids && res.body.ids.length) {
+    bru.setVar("basketSizeId", res.body.ids[0]);
+    bru.setVar("basketSizeCode", (res.body.basket_size_codes || [])[0]);
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("ได้ id กลับมา", function () { expect(res.body.ids).to.have.lengthOf(1); });
+}

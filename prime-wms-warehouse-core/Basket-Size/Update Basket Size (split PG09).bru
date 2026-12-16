@@ -1,0 +1,41 @@
+meta {
+  name: Update Basket Size (split PG09)
+  type: http
+  seq: 3
+}
+
+docs {
+  แก้ basket size ที่สร้างจาก Create (id จาก runtime var basketSizeId) สลับ is_split_product_group เป็น false — body เป็น array
+  ต้องรัน Create ก่อน; หลังรันให้ Get Basket Sizes เช็กว่าค่าเป็น false
+  ระวัง: เขียนข้อมูลจริงลง DB ของ env ที่เลือก
+}
+
+post {
+  url: {{WH_URL}}/basket-size/update-basket-sizes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  [
+    {
+      "id": "{{basketSizeId}}",
+      "customer_code": "QA-SPLIT-CUST",
+      "ship_to_code": "QA-SPLIT-SHIP",
+      "ship_to_address": "QA-SPLIT-ADDR",
+      "is_split_store": false,
+      "is_split_block": false,
+      "is_split_product": false,
+      "is_split_batch": false,
+      "is_split_expire": false,
+      "is_split_product_group": false,
+      "is_active": true,
+      "items": []
+    }
+  ]
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("ได้ id กลับมา", function () { expect(res.body.ids).to.include(bru.getVar("basketSizeId")); });
+}

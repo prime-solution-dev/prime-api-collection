@@ -1,0 +1,42 @@
+meta {
+  name: Get Basket Sizes
+  type: http
+  seq: 1
+}
+
+docs {
+  ดึง basket size (filter ด้วย basket_size_code / is_split_product_group ได้) — ใช้ตรวจ field is_split_product_group ที่ create/update เก็บไว้
+  ก่อนรัน: ต้องมี migration 20261216120000_add_is_split_product_group_to_basket_size.sql ใน DB
+  set runtime var basketSizeCode (จาก Create) เพื่อกรองเอาเฉพาะแถวที่สร้าง; ไม่ตั้ง = ดึงทั้งหน้าแรก
+}
+
+post {
+  url: {{WH_URL}}/basket-size/get-basket-sizes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "basket_size_code": [],
+    "page": 1,
+    "page_size": 20
+  }
+}
+
+script:pre-request {
+  const code = bru.getVar("basketSizeCode");
+  if (code) {
+    req.setBody({ basket_size_code: [code], page: 1, page_size: 20 });
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("items มี is_split_product_group", function () {
+    const list = res.body.basket_sizes || [];
+    if (list.length > 0) {
+      expect(list[0]).to.have.property("is_split_product_group");
+    }
+  });
+}
