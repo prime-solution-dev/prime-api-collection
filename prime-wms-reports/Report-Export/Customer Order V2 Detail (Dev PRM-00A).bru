@@ -1,0 +1,26 @@
+meta {
+  name: Customer Order V2 Detail (Dev PRM-00A)
+  type: http
+  seq: 5
+}
+
+docs {
+  Customer Order V2 (12 คอลัมน์: คอลัมน์ L = Shipping Channel จาก order.shipping_method; NULL/ว่าง = ช่องว่าง)
+  ช่วง 2025-10-30..2026-07-25 ของ PRM-00A บน Dev มี NONPLATFORM 2 ใบ (ORD-20251030142251-0, ORD-20260724152341) ที่เหลือว่าง
+  เปิด xlsx จาก link แล้วเทียบกับ dev-order shipping_method
+}
+
+post {
+  url: {{REPORTS_URL}}/report/ExporCustomerOrderV2
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"company_code":["7eb85b75-e708-4e5d-9010-4b43427c15be"],"site_code":["PRM-00A"],"created_date_from":"2025-10-30T00:00:00+07:00","created_date_to":"2026-07-25T23:59:59+07:00"}
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("มี link", function () { expect(res.body.link).to.be.a('string'); });
+}

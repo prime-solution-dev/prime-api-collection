@@ -1,0 +1,25 @@
+meta {
+  name: Upsert Product PG09
+  type: http
+  seq: 3
+}
+
+docs {
+  ตั้ง PG09 ของสินค้า (partial upsert: field อื่น nil = ไม่แตะ) ค่าว่าง "" = ล้าง PG09
+  เขียนข้อมูลจริง: ตั้ง productCode / pg09Value ใน env หรือ --env-var (ทดสอบ Dev 2026-12-16 ที่ PRM-00A: QH710-2=2, QH710-3=PS, QH710-4=PACK, QH710-1=10, ATP_STOCK=ว่าง)
+}
+
+post {
+  url: {{PRODUCT_URL}}/Product/UpsertProduct
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"products":[{"product_code":"{{productCode}}","company_code":"7eb85b75-e708-4e5d-9010-4b43427c15be","site_code":"PRM-00A","product_groups":[{"group_code":"PG09","group_value":"{{pg09Value}}","active_flg":true}]}],"companySite":[{"companyCode":"7eb85b75-e708-4e5d-9010-4b43427c15be","siteCode":"PRM-00A"}]}
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("success", function () { expect(res.body.status).to.equal("success"); });
+}

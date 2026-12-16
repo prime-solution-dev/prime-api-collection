@@ -1,0 +1,30 @@
+meta {
+  name: Cal Cart Outbound (PG09)
+  type: http
+  seq: 4
+}
+
+docs {
+  คำนวณตะกร้า outbound จาก picking_code — ตรวจว่า basket size ที่ is_split_product_group = true ไม่ปน PG09 ในตะกร้าเดียว
+  และเรียงตะกร้า: ไม่มีค่า -> PACK -> PS -> 2 -> 10 (ตั้ง PG09 ของสินค้าด้วย prime-wms-product-core/Product-Group/Upsert Product PG09)
+  ตั้ง var pickingCode (Dev ทดสอบ 2026-12-16: PIK2612-00057, order QA-PG09-1216A, customer 300D1)
+  response ไม่มี PG09: เทียบรหัสสินค้าใน items กับ PG09 ใน DB (dev-product product_group)
+}
+
+post {
+  url: {{WH_URL}}/basket/cal-cart-outbound
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"picking_codes": ["{{pickingCode}}"], "item_per_page": 10}
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("มี datas", function () { expect(res.body.datas).to.be.an('array').that.is.not.empty; });
+  test("current_cart ต่อเนื่อง", function () {
+    res.body.datas.forEach(function (d, i) { expect(d.current_cart).to.equal(i + 1); expect(d.max_cart).to.equal(res.body.datas.length); });
+  });
+}
