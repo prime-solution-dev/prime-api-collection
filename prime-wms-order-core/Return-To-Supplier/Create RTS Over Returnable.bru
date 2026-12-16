@@ -1,0 +1,55 @@
+meta {
+  name: Create RTS Over Returnable
+  type: http
+  seq: 1
+}
+
+docs {
+  สร้าง RTS (SUPPLIER_RETURN) ที่ qty เกินยอดคืนได้ของบรรทัด GR -> ต้องถูกบล็อก
+  คืนได้ = ผลรวม goods_receive_confirm.qty ของบรรทัด GR - ผลรวม order_item.qty ของ RTS อื่น (ไม่ใช่ CANCELED) ที่ document_ref_item เดียวกัน
+  คาดหวัง: HTTP 500 {"error":"return qty N exceeds returnable qty M for product X (GR ...)"} และไม่มีแถวใหม่ใน `order`
+  ตั้ง rtsGrCode / rtsGrItem (receive_item ของบรรทัด) / rtsProduct / rtsOverQty (> ยอดคืนได้) ใน env; rtsOrderCode ใช้เลขที่ไม่ชนเอกสารจริง
+  ส่ง token ผ่าน --env-var token=... (ห้ามเก็บ token ในไฟล์)
+}
+
+post {
+  url: {{ORDER_URL}}/Order/CreateOrders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "orders": [
+      {
+        "action": "X",
+        "order_code": "{{rtsOrderCode}}",
+        "order_type": "SUPPLIER_RETURN",
+        "status": "PENDING",
+        "document_ref_type": "GR",
+        "document_ref": "{{rtsGrCode}}",
+        "company_code": "{{rtsCompanyCode}}",
+        "site_code": "{{rtsSiteCode}}",
+        "order_item": [
+          {
+            "product_code": "{{rtsProduct}}",
+            "qty": {{rtsOverQty}},
+            "unit_code": "{{rtsUnitCode}}",
+            "document_ref_item": "{{rtsGrItem}}"
+          }
+        ]
+      }
+    ]
+  }
+}
+
+tests {
+  test("บล็อกคืนเกิน (500)", function () { expect(res.status).to.equal(500); });
+  test("ข้อความ error", function () {
+    expect(res.body.error).to.include("exceeds returnable qty");
+  });
+}

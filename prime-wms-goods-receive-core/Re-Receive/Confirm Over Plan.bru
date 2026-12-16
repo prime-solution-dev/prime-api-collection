@@ -1,0 +1,52 @@
+meta {
+  name: Re-Receive Confirm Over Plan
+  type: http
+  seq: 3
+}
+
+docs {
+  Confirm GR (PENDING) ที่ Plan มาจาก Re-Receive ด้วย Actual เกิน Plan QTY -> ต้องถูกบล็อก (เฉพาะ Plan ของ Re-Receive; GR ปกติ/Pacifica รับเกินจาก HH ไม่ถูกแตะ)
+  คาดหวัง: error "product X: confirm quantity N exceeds Re-Receive plan quantity M (received R)" (re-receive-confirm-cap.go) และ GR ยังเป็น PENDING
+  ก่อนยิง: ทำ Re-Receive mode GR (Create) แล้วตั้ง reReceiveGrId / reReceiveGrCode / reReceiveItemId (goods_receive_item.id ของ GR PENDING) / reReceiveProduct / reReceiveUnit ใน env; reReceiveOverQty ต้องมากกว่า Plan QTY
+  ห้ามรันกับ GR ที่ต้องการให้ Completed: ถ้า build ยังไม่มีการแก้ request นี้จะ Confirm สำเร็จและสต็อกเข้าจริง
+  ส่ง token ผ่าน --env-var token=...
+}
+
+post {
+  url: {{GR_URL}}/complete-receive-item
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "receive_id": "{{reReceiveGrId}}",
+    "receive_code": "{{reReceiveGrCode}}",
+    "company_code": "{{trCompanyCode}}",
+    "site_code": "{{trSiteCode}}",
+    "client_source": "WEB",
+    "goods_receive_item": [
+      {
+        "receive_item_id": "{{reReceiveItemId}}",
+        "warehouse_code": "{{trWarehouseCode}}",
+        "storage_type": "NORMAL",
+        "product_code": "{{reReceiveProduct}}",
+        "unit_code": "{{reReceiveUnit}}",
+        "goods_receive_confirm": [
+          { "receive_item_id": "{{reReceiveItemId}}", "qty": {{reReceiveOverQty}}, "unit_code": "{{reReceiveUnit}}" }
+        ]
+      }
+    ]
+  }
+}
+
+tests {
+  test("ไม่ใช่ 200", function () { expect(res.status).to.not.equal(200); });
+  test("ข้อความ error", function () {
+    expect(JSON.stringify(res.body)).to.include("exceeds Re-Receive plan quantity");
+  });
+}
