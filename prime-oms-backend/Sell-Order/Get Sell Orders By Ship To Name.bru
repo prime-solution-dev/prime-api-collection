@@ -1,0 +1,38 @@
+meta {
+  name: Get Sell Orders By Ship To Name
+  type: http
+  seq: 11
+}
+
+docs {
+  ค้นหา SO ด้วย Ship To Name (หัวคอลัมน์หน้า OMS Sales Order Overview, #14 ต่อ)
+  ship_to_name เข้ารหัสใน DB → backend ถอดรหัสแล้วจับคู่แบบบางส่วน ไม่สนตัวพิมพ์; หลายคำใน ship_to_name_likes = OR; รับ ship_to_name_like เดี่ยวด้วย
+  ตัวกรองเดียวกันใช้กับ /sell-order/GetChannelSummary (request ถัดไป)
+  อ่านอย่างเดียว. ข้อมูล Dev: SO1226100008 (QA ShipSearch Alpha), SO1226100009 (QA ShipSearch Beta) → --env-var shipToNameLike=shipsearch ได้ 2 ใบ
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/GetSellOrders
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "ship_to_name_likes": [{ "ship_to_name_like": "{{shipToNameLike}}" }],
+    "page": 1,
+    "page_size": 20
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("ทุกแถวมีคำค้นใน shipToName", function () {
+    const q = String(bru.getEnvVar("shipToNameLike") || "").trim().toLowerCase();
+    res.body.data.forEach((r) => expect(String(r.shipToName).toLowerCase()).to.include(q));
+  });
+}

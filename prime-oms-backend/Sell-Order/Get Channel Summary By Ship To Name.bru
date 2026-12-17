@@ -1,0 +1,31 @@
+meta {
+  name: Get Channel Summary By Ship To Name
+  type: http
+  seq: 12
+}
+
+docs {
+  ตัวเลข bubble Channel Summary ของหน้า SO Overview เมื่อกรองด้วย Ship To Name (ใช้ base filter เดียวกับ GetSellOrders)
+  อ่านอย่างเดียว. --env-var shipToNameLike=<คำค้น>; Dev คำ "shipsearch" → offline.OTHERS 2, shipping.NONPLATFORM 2
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/GetChannelSummary
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "ship_to_name_likes": [{ "ship_to_name_like": "{{shipToNameLike}}" }]
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("มี online/offline/shipping", function () { ["online","offline","shipping"].forEach(k => expect(res.body).to.have.property(k)); });
+}
