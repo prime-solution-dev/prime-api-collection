@@ -31,5 +31,5 @@ tests {
   const d = res.body?.data ?? res.body;
   test("200", function () { expect(res.status).to.equal(200); });
   test("ได้ GI ต้นทางอย่างน้อย 1 บรรทัด", function () { expect(d.items.length).to.be.above(0); });
-  test("มี batch", function () { expect(d.items[0].goodsIssues[0].batchCode).to.not.equal(""); });
+  test("มี batch", function () { expect(d.items[0].goodsIssues[0].batch_code).to.be.a("string").and.not.equal(""); });
 }
