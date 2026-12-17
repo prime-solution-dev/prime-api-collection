@@ -1,0 +1,64 @@
+meta {
+  name: Create Return From Draft
+  type: http
+  seq: 1
+}
+
+docs {
+  เว็บ OMS > Return Order > แก้ร่าง DRAFT-RT-xxxx > กด Create (status PENDING, sale_code = เลขร่าง) เรียกเส้นนี้
+  ใช้ทดสอบการกัน "คืนเกินยอด" โดยไม่เขียนข้อมูล: ตั้ง returnQty เกินยอดขาย
+    - ด่านต่อบรรทัด (document_ref2 + document_ref_item): 500 "return qty for source item <id> (n) exceeds remaining (m)"
+    - ด่านต่อสินค้า (ใบคืน TSN ที่ ref_sale_code ใน DB ไม่ว่าง; ตั้ง sourceSaleCode กับ sourceSaleItemId ว่างให้ document_ref2 ว่าง): 500 "จำนวนที่ขอคืนเกินยอดคงเหลือ: <สินค้า> คืนได้อีก x แต่กรอก y"
+    ทั้งสองด่านทำก่อนเขียน DB จึงไม่แตะใบร่าง
+  ยอดปกติ (returnQty ไม่เกินยอดคงเหลือ) = สร้างใบคืนจริงและเปลี่ยนสถานะร่าง (เขียนข้อมูล) ให้ตั้ง expectStatus=200 ก่อนรัน
+  env vars: returnSaleCode (DRAFT-RT-*), sourceSaleCode, sourceSaleItemId (sale_item.id ของใบขายต้นทาง), productCode, returnQty, expectStatus
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/create-return
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "source": "MANUAL",
+    "sale_code": "{{returnSaleCode}}",
+    "customer_code": "{{customerCode}}",
+    "sold_to_code": "{{customerCode}}",
+    "document_ref2": "{{sourceSaleCode}}",
+    "market_type": "1",
+    "so_input": "WITHOUT_VAT",
+    "reason_code": "{{reasonCode}}",
+    "warehouse_return": "{{warehouseReturn}}",
+    "status": "PENDING",
+    "items": [
+      {
+        "product_code": "{{productCode}}",
+        "qty": {{returnQty}},
+        "unit": "",
+        "item_type": "NORMAL",
+        "price_unit": 0,
+        "price_list_unit": 0,
+        "discount_by_line": 0,
+        "pass_price": "N",
+        "document_ref_item": "{{sourceSaleItemId}}",
+        "batch_no": "{{batchNo}}",
+        "serial_no": "",
+        "warehouse_code": "{{warehouseReturn}}"
+      }
+    ]
+  }
+}
+
+tests {
+  test("status = expectStatus", function () { expect(res.status).to.equal(Number(bru.getEnvVar("expectStatus") || 500)); });
+  test("ถ้า 500 ต้องเป็นข้อความกันคืนเกินยอด", function () {
+    if (res.status !== 500) return;
+    expect(JSON.stringify(res.body)).to.match(/exceeds remaining|เกินยอดคงเหลือ/);
+  });
+}
