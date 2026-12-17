@@ -1,0 +1,35 @@
+meta {
+  name: 06 Get Return Goods Issue TSN Ref
+  type: http
+  seq: 6
+}
+
+docs {
+  ดึง batch/serial/warehouse ต้นทาง (GI ตอนขาย) ของใบคืนที่ save แล้ว
+  ใบคืน TSN ไม่มี document_ref2 แต่มี ref_sale_code → BE ใช้ ref_sale_code เป็น SO ต้นทาง (PR prime-oms-backend#1020)
+  ใบที่ไม่มีทั้ง document_ref2 และ ref_sale_code → items ว่าง
+  ตั้ง returnSaleCode ใน env (Crossmax-Main = DRAFT-RT-000601 ref SO1126104477)
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/GetReturnGoodsIssue
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "sale_code": "{{returnSaleCode}}"
+  }
+}
+
+tests {
+  const d = res.body?.data ?? res.body;
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("ได้ GI ต้นทางอย่างน้อย 1 บรรทัด", function () { expect(d.items.length).to.be.above(0); });
+  test("มี batch", function () { expect(d.items[0].goodsIssues[0].batchCode).to.not.equal(""); });
+}
