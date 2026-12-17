@@ -1,0 +1,33 @@
+meta {
+  name: Callback 901 In Transit
+  type: http
+  seq: 1
+}
+
+docs {
+  Fuze callback statusCode 901 (in transit) — ตั้ง shipment ของ trackingNumber + order ที่ผูก (shipment_item.document_ref) เป็น IN_TRANSIT
+  ไม่ถอยสถานะ (DELIVERED/COMPLETED/REJECT/CANCELLED/IN_TRANSIT ไม่เปลี่ยน), ไม่แจ้ง platform, tracking ไม่พบ = 200 ไม่ error
+  ตรวจผล: SELECT shipment.status_shipment / in_transit_dtm และ "order".status_shipment ตาม tracking (Crossmax go-live #36)
+}
+
+post {
+  url: {{OMS_URL}}/fuze/callback/tracking
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "trackingNumber": "{{fuzeTrackingNo}}",
+    "statusCode": "901",
+    "description": "in transit"
+  }
+}
+
+vars:pre-request {
+  fuzeTrackingNo: QA36-NOTEXIST
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+}
