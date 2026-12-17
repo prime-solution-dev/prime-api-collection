@@ -10,6 +10,7 @@ docs {
   ไฟล์ xlsx หัวคอลัมน์: Product Code, Qty, Unit, Pallet No, Carton No, Batch No, Serial No, Mfg Date, Exp Date, Storage Type
   ตัวอย่างบน Dev: from PRM-00A, FG-00001, dest PRM_2 / wh PRM-001, storage NORMAL
   Bruno CLI ไม่แทน {{grImportFile}} ใน @file() (ENOENT) ให้รันใน Bruno app หรือใช้ curl -F file=@... แทน
+  posting_date (YYYY-MM-DD, ไม่บังคับ; ว่าง = พฤติกรรมเดิม): ห้ามเกินวันนี้ (ICT) เสมอ มิฉะนั้น 400 `Posting date ... must not be after today ...`; ถ้า system_config GR_IMPORT/GR_IMPORT_POSTING_DATE_CHECK = Y ต้องไม่ก่อนวันเปิด production และอยู่เดือนเดียวกัน
   company_code: Dev = 7eb85b75-e708-4e5d-9010-4b43427c15be, Crossmax-Main = CMC (ตั้ง --env-var companyCode=...)
   สินค้าต้องมีใน product master ของ dest site และ basket ของ GR ต้นทางขึ้นเมื่อสินค้ามีหน่วย container (ratio>0) ที่ from site
 }
@@ -31,6 +32,7 @@ body:multipart-form {
   receiving_warehouse_code: {{receivingWarehouseCode}}
   company_code: {{companyCode}}
   remark: qa-gr-import-hook
+  ~posting_date: {{postingDate}}
 }
 
 tests {

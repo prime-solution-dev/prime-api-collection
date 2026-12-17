@@ -1,0 +1,35 @@
+meta {
+  name: Confirm - future posting_date
+  type: http
+  seq: 3
+}
+
+docs {
+  posting_date = วันอนาคต (ตั้ง postingDate เป็นพรุ่งนี้ ICT ใน env/--env-var) -> 400 ก่อนเขียนข้อมูล goods_receipt_import ต้องไม่เพิ่ม
+}
+
+post {
+  url: {{DOC_URL}}/gr-import/confirm
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  file: @file({{grImportFile}})
+  from_site_code: {{fromSiteCode}}
+  dest_site_code: {{destSiteCode}}
+  receiving_warehouse_code: {{receivingWarehouseCode}}
+  company_code: {{companyCode}}
+  posting_date: {{futurePostingDate}}
+}
+
+tests {
+  test("400 future posting date", function () {
+    expect(res.status).to.equal(400);
+    expect(res.body.errors[0]).to.include("must not be after today");
+  });
+}
