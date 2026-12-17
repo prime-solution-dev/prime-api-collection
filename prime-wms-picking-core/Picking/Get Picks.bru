@@ -1,0 +1,36 @@
+meta {
+  name: Get Picks
+  type: http
+  seq: 1
+}
+
+docs {
+  รายการ Picking แบบแบ่งหน้า (หน้า Picking List ของเว็บ)
+  print_status (optional): NEW = ยังไม่เคยพิมพ์ Picking Document (print_count = 0), DOWNLOADED = พิมพ์แล้ว (print_count > 0), ว่างหรือค่าอื่น = ไม่กรอง
+  response ต่อ picking มี print_count, last_print_dtm, last_print_by, print_status (NEW | DOWNLOADED)
+  ค่ากรองวางใน env: printStatus (ว่าง = ไม่กรอง)
+}
+
+post {
+  url: {{PICK_URL}}/picking/get-picks
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "company_code": ["{{companyCode}}"],
+    "site_code": ["{{siteCode}}"],
+    "print_status": "{{printStatus}}",
+    "page": 1,
+    "page_size": 5
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+}

@@ -1,0 +1,33 @@
+meta {
+  name: Mark Printed
+  type: http
+  seq: 2
+}
+
+docs {
+  service-to-service: document-core เรียกหลังปุ่มพิมพ์ Picking Document (OUTBOUND/OB-PIK) สำเร็จ (ปกติไม่ยิงตรง ใช้ debug)
+  เพิ่ม print_count +1 และตั้ง last_print_dtm / last_print_by (user จาก token) ของ picking ทุกใบใน ids; ไม่แตะ update_dtm / update_by
+  id ที่ไม่มีในตารางถูกข้าม (updated = จำนวนแถวที่นับจริง); ids ว่าง หรือ id ไม่ใช่ uuid = 400
+  ยิงซ้ำ = นับเพิ่มอีกครั้ง (เขียนข้อมูล): pickingId วางใน env
+}
+
+post {
+  url: {{PICK_URL}}/picking/mark-printed
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "ids": ["{{pickingId}}"]
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("updated เป็นตัวเลข", function () { expect(res.body.updated).to.be.a("number"); });
+}
