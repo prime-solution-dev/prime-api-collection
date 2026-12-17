@@ -1,0 +1,31 @@
+meta {
+  name: Export Sale Order Accounting
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{DOC_URL}}/report/report-saleorder-acc
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "company_code": ["7eb85b75-e708-4e5d-9010-4b43427c15be"],
+    "site_code": [],
+    "sales_order_number": ["SO-2606-0040", "SO-2606-0041", "SO-2606-0042"],
+    "complete_date_from": "2026-12-11T00:00:00+07:00",
+    "complete_date_to": "2026-12-11T23:59:59+07:00"
+  }
+}
+
+docs {
+  Export Excel Sale Order Accounting (คืน link S3 ของ xlsx). ตรวจหัวคอลัมน์ Ship to Code / Ship to Name ถัดจาก BillTo Name (PR document-core#609).
+  ต้องส่ง token ผ่าน --env-var token=... (ห้ามเก็บ token ในไฟล์). create_date_* กรองจาก order.order_date (sale ที่ไม่มี order จะไม่ขึ้น) ข้อมูลทดสอบ Dev จึงใช้ complete_date + sale COMPLETED ที่มี item
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("มี link xlsx", function () { expect(res.body.link).to.include(".xlsx"); });
+}
