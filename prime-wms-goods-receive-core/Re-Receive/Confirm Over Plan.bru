@@ -7,7 +7,7 @@ meta {
 docs {
   Confirm GR (PENDING) ที่ Plan มาจาก Re-Receive ด้วย Actual เกิน Plan QTY -> ต้องถูกบล็อก (เฉพาะ Plan ของ Re-Receive; GR ปกติ/Pacifica รับเกินจาก HH ไม่ถูกแตะ)
   คาดหวัง: error "product X: confirm quantity N exceeds Re-Receive plan quantity M (received R)" (re-receive-confirm-cap.go) และ GR ยังเป็น PENDING
-  ก่อนยิง: ทำ Re-Receive mode GR (Create) แล้วตั้ง reReceiveGrId / reReceiveGrCode / reReceiveItemId (goods_receive_item.id ของ GR PENDING) / reReceiveProduct / reReceiveUnit ใน env; reReceiveOverQty ต้องมากกว่า Plan QTY
+  ก่อนยิง: ทำ Re-Receive mode GR (Create) ได้ GR ร่าง (TEMP) เปิดบนเว็บแล้วบันทึกเป็น PENDING ก่อน แล้วตั้ง reReceiveGrId / reReceiveGrCode / reReceiveItemId (goods_receive_item.id ของ GR PENDING) / reReceiveProduct / reReceiveUnit ใน env; reReceiveOverQty ต้องมากกว่า Plan QTY
   ห้ามรันกับ GR ที่ต้องการให้ Completed: ถ้า build ยังไม่มีการแก้ request นี้จะ Confirm สำเร็จและสต็อกเข้าจริง
   ส่ง token ผ่าน --env-var token=...
 }
