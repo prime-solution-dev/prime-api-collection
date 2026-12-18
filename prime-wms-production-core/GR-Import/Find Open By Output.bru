@@ -1,0 +1,34 @@
+meta {
+  name: Find Open By Output
+  type: http
+  seq: 1
+}
+
+docs {
+  แบบเดิม (ไม่ส่ง assembly_code): หาใบเก่าสุดที่ site นี้ที่ FG เป็น output และเข้าเกณฑ์ GR Import
+  found=false มี reason: no_open_candidate | not_eligible | output_not_matched
+}
+
+post {
+  url: {{PROD_URL}}/assembly/find-open-by-output
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "site_code": "{{siteCode}}",
+    "product_code": "{{outputProduct}}"
+  }
+}
+
+tests {
+  test("200 และมี found", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body).to.have.property("found");
+  });
+}

@@ -1,0 +1,45 @@
+meta {
+  name: Find Open By Output (assembly_code)
+  type: http
+  seq: 2
+}
+
+docs {
+  GR Import แบบเลือกใบเอง: ตรวจเฉพาะ assembly_code ที่ส่งมาด้วยเกณฑ์เดิม (site, PENDING/NEW, input pick ครบ, stage)
+  - ผ่านเกณฑ์และ FG อยู่ใน output → found=true, assembly_code = ใบที่ส่ง
+  - ใบไม่อยู่ใน site / ไม่ใช่ PENDING,NEW / input pick ไม่ครบ / ไม่มีเลขนี้ → reason no_open_candidate
+  - ผ่านเกณฑ์แต่ FG ไม่อยู่ใน output → reason output_not_matched
+  รัน: --env-var selectAssemblyCode=<เลขใบ>
+}
+
+post {
+  url: {{PROD_URL}}/assembly/find-open-by-output
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "site_code": "{{siteCode}}",
+    "product_code": "{{outputProduct}}",
+    "assembly_code": "{{selectAssemblyCode}}"
+  }
+}
+
+tests {
+  test("200 และมี found", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body).to.have.property("found");
+  });
+  test("found=true ต้องเป็นใบที่ส่ง / found=false ต้องมี reason", function () {
+    if (res.body.found) {
+      expect(res.body.assembly_code).to.equal(bru.getEnvVar("selectAssemblyCode"));
+    } else {
+      expect(["no_open_candidate", "not_eligible", "output_not_matched"]).to.include(res.body.reason);
+    }
+  });
+}
