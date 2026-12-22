@@ -1,0 +1,28 @@
+meta {
+  name: Submit Draft No Warehouse
+  type: http
+  seq: 14
+}
+
+docs {
+  Submit Draft (TEMP) ที่ full_fill_site_code (Warehouse site) ว่าง ต้องได้ 422 ใบยังเป็น TEMP และไม่ส่ง WMS
+  sale.site_code = sale site ของ OMS ไม่ใช่คลัง จึงไม่ใช้แทน full_fill_site_code
+  ถ้าเปิด FEATURE/SO_OPTIONAL_HEADER_FIELDS ระบบเติมคลังจาก customer master ก่อน: ลูกค้าของ draft ต้องไม่มีคลังใน master จึงจะได้ 422
+  ต้องมีตัวแปร token และ draftNoWarehouseSaleId = sale.id (UUID) ของ draft ที่ full_fill_site_code ว่าง
+  ส่งด้วย --env-var draftNoWarehouseSaleId=<uuid>
+}
+
+put {
+  url: {{OMS_URL}}/sell-order/{{draftNoWarehouseSaleId}}/submit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+tests {
+  test("422", function () { expect(res.status).to.equal(422); });
+  test("message", function () { expect(res.body.error).to.include("Warehouse site (full_fill_site_code) is required"); });
+}
