@@ -1,0 +1,27 @@
+meta {
+  name: Export Sale Order Summary
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{REPORTS_URL}}/report/report-saleorder-summary
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"company_code": ["CMC"], "site_code": ["CROSSMAX"], "create_date_from": "2026-11-08T17:00:00.000Z", "create_date_to": "2026-11-09T16:59:59.999Z", "delivery_date_from": "", "delivery_date_to": "", "order_type": [], "return_no": [], "customer_group_1": [], "customer_group_2": [], "customer_group_3": [], "customer_group_4": [], "product_group": [], "quotation_no": []}
+}
+
+docs {
+  Sales Order Summary (RPT-SALES-ORDER-SUMMARY) export คืน link xlsx; 1 แถวต่อใบขาย. baseline Crossmax-Main: 267 แถว. sales_order_number ต้องเป็น string (ไม่ใช่ array)
+  field ใหม่ (ค่าว่าง = ไม่กรอง): delivery_date_from/to (RFC3339, บน sale.delivery_date), order_type [CUSTOMER_ORDER|SALE|RETURN], return_no (LIKE sale_code เฉพาะใบ RETURN), customer_group_1…4 (CG01–CG04 ค่าตรงตัว), product_group ["PGnn:ค่า"] (รูปผิด = 400), quotation_no (รับ quotationNo ด้วย). ต้องมีช่วงวันที่ครบอย่างน้อยหนึ่งช่วง ไม่งั้น 400 (ดู request "No date range = 400")
+  คอลัมน์ (feature/oms-report-columns): เพิ่มต่อจาก CustomerPO_no: Sale order date (sale.create_date), PO Date (order.order_date), Actual Delivery Date(วันส่งของจริง) (shipment.delivered_dtm), Posting Date (sale.completed_date); ShippingFee แยกเป็น ShippingFee (Charge to Customer) = sale.shipping_fee และ ShippingFee (Fuze charge to CMX) = ผลรวม platform_statement_document.shipping_fee ต่อ order
+  ความหมายที่เปลี่ยน: TradeDiscount และ TradeDiscount*Vat = sale.total_discount (เดิม sale.trade_discount); shipto_district / shipto_subdistrict เดิมสลับกัน แก้ให้ตรงกับ Detail; API get-saleorder-summary ยังคืน tradeDiscount = sale.trade_discount (เปลี่ยนเฉพาะไฟล์ export)
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("มี link xlsx", function () { expect(res.body.link).to.include(".xlsx"); });
+}

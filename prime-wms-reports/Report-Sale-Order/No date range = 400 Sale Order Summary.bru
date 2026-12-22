@@ -1,0 +1,24 @@
+meta {
+  name: No date range = 400 Sale Order Summary
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{REPORTS_URL}}/report/report-saleorder-summary
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"company_code":["CMC"],"site_code":["CROSSMAX"]}
+}
+
+docs {
+  Sales Order Summary ไม่ส่งช่วงวันที่เลย (ไม่มี complete/create/delivery ครบคู่) ต้องได้ HTTP 400 พร้อม error "please enter at least one complete date range" (เดิม 500)
+}
+
+tests {
+  test("400", function () { expect(res.status).to.equal(400); });
+  test("body มีข้อความ error", function () { expect(JSON.stringify(res.body)).to.include("please enter at least one complete date range"); });
+}

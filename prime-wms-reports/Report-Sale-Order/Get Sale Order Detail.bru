@@ -1,0 +1,24 @@
+meta {
+  name: Get Sale Order Detail
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{REPORTS_URL}}/report/get-saleorder-detail
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"company_code": ["CMC"], "site_code": ["CROSSMAX"], "create_date_from": "2026-11-08T17:00:00.000Z", "create_date_to": "2026-11-09T16:59:59.999Z", "delivery_date_from": "", "delivery_date_to": "", "order_type": [], "return_no": [], "customer_group_1": [], "customer_group_2": [], "customer_group_3": [], "customer_group_4": [], "product_group": [], "quotation_no": []}
+}
+
+docs {
+  Sales Order Detail คืน JSON (ใช้ดูค่ารายแถว) body เหมือน export แต่ key quotation ต้องเป็น quotation_no. ไม่ส่งวันที่ create/complete = error 500 Please select Create Date or Complete Date
+  field ใหม่ (ค่าว่าง = ไม่กรอง): delivery_date_from/to (RFC3339, บน sale.delivery_date), order_type [CUSTOMER_ORDER|SALE|RETURN], return_no (LIKE sale_code เฉพาะใบ RETURN), customer_group_1…4 (CG01–CG04 ค่าตรงตัว), product_group ["PGnn:ค่า"] (รูปผิด = 400), quotation_no (รับ quotationNo ด้วย). ต้องมีช่วงวันที่ครบอย่างน้อยหนึ่งช่วง ไม่งั้น 400 (ดู request "No date range = 400")
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+}

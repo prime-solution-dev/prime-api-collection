@@ -1,0 +1,11 @@
+meta {
+  name: Report-Sale-Order
+  seq: 4
+}
+
+docs {
+  Report OMS 3 ตัว (Sales Order Detail / Summary / Accounting) ของ prime-wms-reports: export (คืน link xlsx) และ get (คืน JSON)
+  ใช้ env Crossmax-Main (UAT) ส่ง token ผ่าน --env-var token=... ห้ามเก็บ token ในไฟล์; host ผ่าน Cloudflare จึงต้องมี User-Agent แบบ curl ถ้ายิงด้วย script (Bruno CLI ผ่าน)
+  ค่า default ของ request = company CMC / site CROSSMAX / create date 09/11/2026 เวลาไทย (ISO "...T17:00:00.000Z" = ต้นวันไทย, to = ปลายวัน "...T16:59:59.999Z") ซึ่งมีใบขาย 267 ใบ
+  ข้อควรรู้ที่ตรวจเมื่อ 2026-12-21 (baseline ก่อนแก้): ดู .scratch/oms-report-filters/verify/
+}

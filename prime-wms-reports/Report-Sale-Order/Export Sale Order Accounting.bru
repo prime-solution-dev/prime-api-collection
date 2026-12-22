@@ -1,0 +1,27 @@
+meta {
+  name: Export Sale Order Accounting
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{REPORTS_URL}}/report/report-saleorder-acc
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"company_code": ["CMC"], "site_code": ["CROSSMAX"], "complete_date_from": "2026-11-11T17:00:00.000Z", "complete_date_to": "2026-11-12T16:59:59.999Z", "delivery_date_from": "", "delivery_date_to": "", "order_type": [], "return_no": [], "customer_group_1": [], "customer_group_2": [], "customer_group_3": [], "customer_group_4": [], "product_group": [], "quotation_no": []}
+}
+
+docs {
+  Sales Order Accounting (RPT-CUSTOMER-ORDER-ACC) export คืน link xlsx; กรองตาม site_code ที่ส่ง; ไม่ส่ง sale_order_status = เฉพาะ COMPLETED. ช่วงวันที่หลัก = complete_date หรือ delivery_date (create_date ยังรับเพื่อ client เดิม). filter: sales_order_number, po_number, product_sku, brand, customer_code, customer_group_1/2, shipping_address_code, payment_date_from/to
+  field ใหม่ (ค่าว่าง = ไม่กรอง): delivery_date_from/to (RFC3339, บน sale.delivery_date), order_type [CUSTOMER_ORDER|SALE|RETURN], return_no (LIKE sale_code เฉพาะใบ RETURN), customer_group_1…4 (CG01–CG04 ค่าตรงตัว), product_group ["PGnn:ค่า"] (รูปผิด = 400), quotation_no (รับ quotationNo ด้วย). ต้องมีช่วงวันที่ครบอย่างน้อยหนึ่งช่วง ไม่งั้น 400 (ดู request "No date range = 400")
+  คอลัมน์ (feature/oms-report-columns): เพิ่ม PO Date (order.order_date), Actual Delivery Date(วันส่งของจริง) (shipment.delivered_dtm), Posting Date (sale.completed_date), Invoice No. / Return No. (ใบขาย = invoice_no, ใบคืน = sale_code), Base amount with out VAT / VAT / Total amount (สูตรตามกลุ่มลูกค้า CNM และ so_input; VAT ปัด 2 ตำแหน่ง); เปลี่ยนชื่อ Customer Order No.(PO No. ลูกค้า), Net Price without VAT (ราคาสินค้าหน้าบิลก่อนหักส่วนลด), Trade discount(ส่วนลดท้ายบิล); Total Net with VAT อยู่ก่อน Total Net wo VAT
+  ความหมายที่เปลี่ยน: Order Date = วันสร้าง SO (sale.create_date) เดิม = order.order_date; EC Shipping Fee และค่าธรรมเนียม platform นับครั้งเดียวต่อ order (เดิมคูณตามจำนวนบรรทัด); วันที่เป็นเวลาไทย
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("มี link xlsx", function () { expect(res.body.link).to.include(".xlsx"); });
+}
