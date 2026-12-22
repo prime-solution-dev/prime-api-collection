@@ -1,2 +1,5 @@
 .omc/
 node_modules/
+login.*.json
+token
+*.token

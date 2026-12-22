@@ -1,18 +1,113 @@
-#!/usr/bin/env bash
-# repo นี้ PUBLIC: ปฏิเสธ commit ที่บรรทัดที่เพิ่มมีข้อมูลจริง (อีเมล, เลข 13 หลัก, token/password ที่มีค่า)
-# ใช้ข้อมูลสมมติแทน: test@example.com, 0000000000000, ค่าลับให้ใส่ใน env ของ Bruno ที่ไม่ได้ commit
-# เปิดใช้: git config core.hooksPath .githooks · ข้ามเมื่อมั่นใจว่าไม่ใช่ข้อมูลจริง: git commit --no-verify
-set -euo pipefail
-added=$(git diff --cached -U0 --no-color | grep -E '^\+[^+]' || true)
-[ -z "$added" ] && exit 0
-bad=$(printf '%s\n' "$added" | grep -nE \
-  -e '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' \
-  -e '(^|[^0-9])[0-9]{13}([^0-9]|$)' \
-  -e '(token|password|secret|passwd|apikey|api_key)"?[[:space:]]*[:=][[:space:]]*"?[A-Za-z0-9._~+/=-]{8,}' -i \
-  | grep -viE '@example\.(com|org)|(^|[^0-9])0{13}([^0-9]|$)|\{\{[^}]*\}\}' || true)
-if [ -n "$bad" ]; then
-  echo "pre-commit: พบสิ่งที่อาจเป็นข้อมูลจริงในบรรทัดที่เพิ่ม (repo นี้ PUBLIC):" >&2
-  printf '%s\n' "$bad" | cut -c1-160 >&2
-  echo "แทนด้วยข้อมูลสมมติ (test@example.com, 0000000000000, {{ตัวแปร env}}) แล้ว commit ใหม่" >&2
-  exit 1
-fi
+#!/usr/bin/env python3
+# repo นี้ PUBLIC: ปฏิเสธ commit ที่บรรทัดที่เพิ่มมีข้อมูลจริง / secret หรือ stage ไฟล์ token
+# เรียกผ่าน dispatcher ของ flow (core.hooksPath) · ข้ามเมื่อมั่นใจว่าไม่ใช่ข้อมูลจริง: git commit --no-verify
+# ทดสอบ pattern: .githooks/pre-commit --test
+import fnmatch, re, subprocess, sys
+
+FILES = ('login.*.json', 'token', '*.token')
+JWT = re.compile(r'eyJ[A-Za-z0-9_-]{20,}')
+BEARER = re.compile(r'\bBearer\s+([A-Za-z0-9._~+/=-]{8,})', re.I)
+KEYVAL = re.compile(
+    r'(?:password|passwd|secret|token|api[_-]?key)["\']?\s*(?::|=(?!=))\s*'
+    r'(?:"([^"]*)"|\'([^\']*)\'|([!-~]+))', re.I)
+EMAIL = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
+ID13 = re.compile(r'(?<![0-9])[0-9]{13}(?![0-9])')
+
+PLACEHOLDER = re.compile(r'\{\{.*|\$\{.*|<.*|x+|\*+|\.+|change[_-]?me'
+                         r'|\$\(.*|\$\w+\W*|`.*|--[a-z].*', re.I)  # ตัวแปร shell, markdown code, flag ของ CLI
+# ค่าที่ไม่ใส่ quote แล้วเป็นโค้ด (res.body.token, getToken()) หรือ operator ใน assert ของ Bruno
+CODE = re.compile(r'(?:res|req|bru|response|process|body|data|json)[.\[(].*|[A-Za-z_][\w.]*\(.*'
+                  r'|is[A-Z][A-Za-z]+[,;]?')
+
+
+def scan(line):
+    """คืน [(ชนิด, ค่าที่เจอ)] ของหนึ่งบรรทัด"""
+    hits = [('JWT', m.group()) for m in JWT.finditer(line)]
+    for m in BEARER.finditer(line):
+        v = m.group(1)
+        if not (PLACEHOLDER.fullmatch(v) or re.fullmatch(r'[a-z-]+\.?', v)):  # คำในประโยค
+            hits.append(('Bearer', v))
+    for m in KEYVAL.finditer(line):
+        bare = m.group(3)
+        v = bare.rstrip(',;') if bare else (m.group(1) or m.group(2) or '')
+        if len(v) < 6 or ' ' in v or PLACEHOLDER.fullmatch(v) or (bare and CODE.fullmatch(bare)):
+            continue
+        hits.append(('password/secret/token', v))
+    hits += [('email', m.group()) for m in EMAIL.finditer(line)
+             if not re.search(r'^x+@|@example\.(com|org)$', m.group(), re.I)]
+    hits += [('เลข 13 หลัก', m.group()) for m in ID13.finditer(line) if m.group() != '0' * 13]
+    return hits
+
+
+def bad_name(path):
+    return any(fnmatch.fnmatchcase(path.rsplit('/', 1)[-1], p) for p in FILES)
+
+
+def git(*args):
+    return subprocess.run(['git', '-c', 'core.quotePath=false', *args], check=True,
+                          capture_output=True).stdout.decode('utf-8', 'replace')
+
+
+def added_lines(diff):
+    """(ไฟล์, เลขบรรทัด, ข้อความ) ของบรรทัดที่เพิ่มใน diff -U0"""
+    path, n, header = None, 0, True
+    for line in diff.split('\n'):
+        if line.startswith('diff --git '):
+            header = True
+        elif line.startswith('@@'):
+            header, n = False, int(re.search(r'\+(\d+)', line).group(1))
+        elif header and line.startswith('+++ '):
+            path = line[4:].rstrip('\t').removeprefix('b/')
+        elif not header and line.startswith('+'):
+            yield path, n, line[1:]
+            n += 1
+
+
+def main():
+    diff_args = ('diff', '--cached', '--no-color', '--no-ext-diff', '--no-textconv',
+                 '--src-prefix=a/', '--dst-prefix=b/')
+    bad = [f'{p}: ชื่อไฟล์ต้องห้าม' for p in
+           git(*diff_args, '--name-only', '--diff-filter=d', '-z').split('\0') if p and bad_name(p)]
+    for path, n, text in added_lines(git(*diff_args, '-U0')):
+        if path == '.githooks/pre-commit':  # เคสใน test() ของไฟล์นี้เอง
+            continue
+        bad += [f'{path}:{n}: {kind}: {v[:6]}…' for kind, v in scan(text)]
+    if not bad:
+        return 0
+    print('pre-commit: พบสิ่งที่อาจเป็น secret/ข้อมูลจริง (repo นี้ PUBLIC):', *bad, sep='\n  ', file=sys.stderr)
+    print('แทนด้วย {{ตัวแปร env}} หรือข้อมูลสมมติ (test@example.com, 0000000000000) แล้ว commit ใหม่', file=sys.stderr)
+    return 1
+
+
+def test():
+    # ค่าปลอมต่อ string ตอนรัน เพื่อไม่ให้ hook จับไฟล์ตัวเอง
+    jwt, pw = 'ey' + 'J' + 'a1' * 15, 'Zq7' + 'pLm92x'
+    blocked = [
+        f'token: {jwt}', f'  Authorization: Bearer {pw}', f'password: {pw}', f'  "password": "{pw}",',
+        f'client_secret={pw}', f"api-key: '{pw}'", f'apiKey = "{pw}"', f'bru.setVar("x"); const token = "{pw}";',
+        f'password: {pw} // {{{{token}}}}', 'email: somchai' + '@real.co.th', 'taxId: ' + '1' * 13,
+        f'accessToken: {pw[:6]}',
+    ]
+    allowed = [
+        '  token: {{token}}', '  password: {{password}}', 'bru.setEnvVar("token", res.body.token);',
+        'auth:bearer {', 'Authorization: Bearer {{token}}', 'const token = res.body.data.token;',
+        '  res.body.token: isDefined', 'password:', '"password": ""', 'password: xxx', 'secret: <client-secret>',
+        'token: changeme', 'ใช้ Bearer token จาก Login', 'if (token === undefined) {}',
+        'const token = bru.getEnvVar("token");', 'test@example.com', 'taxId: ' + '0' * 13,
+        '- token: `--env-var token=...` (ห้ามเขียนลงไฟล์)', 'ต้องมี token: --env-var token=...',
+        'ไม่มี token = "failed to get user from context"', '--env-var token="$(cat ~/.x-token)"',
+        """'{user_code:$u,password:$p}')" \\""", '"E_Mail": "xxx' + '@gmail.com",',
+    ]
+    fail = [f'ต้อง block: {s}' for s in blocked if not scan(s)]
+    fail += [f'ต้องผ่าน: {s}' for s in allowed if scan(s)]
+    fail += [f'ชื่อไฟล์ต้อง block: {p}' for p in ('a/login.S8.json', 'a/token', 'x.token') if not bad_name(p)]
+    fail += [f'ชื่อไฟล์ต้องผ่าน: {p}' for p in ('a/Login.bru', 'token.bru', 'login.json') if bad_name(p)]
+    d = 'diff --git a/f b/f\n--- a/f\n+++ b/f\t\n@@ -0,0 +3,2 @@\n+one\n+++ two\n'
+    if list(added_lines(d)) != [('f', 3, 'one'), ('f', 4, '++ two')]:
+        fail.append('parse diff')
+    print('\n'.join(fail) or 'ok')
+    return 1 if fail else 0
+
+
+if __name__ == '__main__':
+    sys.exit(test() if sys.argv[1:] == ['--test'] else main())
