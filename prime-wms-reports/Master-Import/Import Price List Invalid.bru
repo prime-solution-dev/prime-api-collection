@@ -1,0 +1,27 @@
+meta {
+  name: Import Price List Invalid
+  type: http
+  seq: 8
+}
+
+docs {
+  Import price list ด้วยไฟล์ที่รหัสทุกช่องไม่มีจริง: ต้องได้ 400 พร้อม errors รายแถว และไม่เขียนข้อมูล
+  import จริงเขียนราคา จึงทดสอบผ่านหน้าเว็บตามแผน QA
+}
+
+post {
+  url: {{REPORTS_URL}}/import/ImportPriceList?company_code={{companyCode}}&site_code={{siteCode}}
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  file: @file(fixtures/price-list-invalid.xlsx)
+}
+
+tests {
+  test("status 400 with row errors", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody().errors.length).to.be.greaterThan(0);
+  });
+}

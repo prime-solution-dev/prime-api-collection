@@ -15,7 +15,10 @@ Import product / product unit / location: reports อ่านไฟล์ + ต
 2. Import Product
 3. Import Product Unit (ต้องมี product จากข้อ 2)
 4. Import Location
+5. Export Price List Template / Import Price List Invalid (ไม่เขียนข้อมูล)
 
 ```bash
 npx @usebruno/cli@2 run Master-Import --env Dev --env-var token=<token>
 ```
+
+`ImportPriceList` สำเร็จตอบ `{"status":"success"}`; `subgroup_code` ที่มีในระบบแล้ว (group ใดก็ตาม) เป็น validation error; erp-core ล้มเหลวตอบ 500 `{"error": "<ข้อความของ erp-core>"}`
