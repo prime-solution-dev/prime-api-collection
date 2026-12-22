@@ -1,0 +1,52 @@
+meta {
+  name: 01 Create Company
+  type: http
+  seq: 1
+}
+
+docs {
+  สร้าง company (หน้าจอ Master > Company > Create) body เป็น array
+  กติกา `company_code` (ตัดช่องว่างหัวท้ายก่อนตรวจ):
+  - ว่าง / ไม่ส่ง = ระบบ gen UUID ให้
+  - ยาวเกิน 50 ตัว = 500 `{"error":"company_code must not exceed 50 characters: <code>"}`
+  - ซ้ำกันเองใน request = 500 `{"error":"duplicate company_code in request: <code>"}`
+  - ซ้ำกับที่มีอยู่ (เทียบตรงตัว) = 500 `{"error":"company_code already exists: <code>"}` และไม่มีแถวใดถูกสร้าง
+  newCompanyCode สุ่มใน pre-request script; ยิงแล้วสร้าง company จริง ห้ามยิงบน env ที่เขียนไม่ได้
+}
+
+post {
+  url: {{GR_URL}}/master/create-company
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  [
+    {
+      "company_code": "{{newCompanyCode}}",
+      "company_name": "{{newCompanyCode}}",
+      "tax_id": "",
+      "contact": "",
+      "email": "",
+      "phone": "",
+      "is_active": true
+    }
+  ]
+}
+
+script:pre-request {
+  bru.setVar("newCompanyCode", "QA-COM-" + Date.now());
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+  test("created", function () {
+    expect(res.body.status).to.equal("success");
+  });
+}
