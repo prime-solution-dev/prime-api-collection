@@ -1,0 +1,26 @@
+meta {
+  name: GI Detail (Customer Order filter)
+  type: http
+  seq: 7
+}
+
+docs {
+  GI Report (RPT-GI) กรองด้วย customer_order: ค้นบางส่วนของ order_code ไม่สนตัวพิมพ์ รับหนึ่งค่า
+  giCustomerOrder ใน env = ส่วนหนึ่งของ order_code ที่มี packing COMPLETED ในช่วง giCompleteDateFrom/To
+  เปิดไฟล์จาก link แล้วทุกแถวในคอลัมน์ Customer Order ต้องมีค่า giCustomerOrder อยู่ข้างใน
+}
+
+post {
+  url: {{REPORTS_URL}}/report/ExportPackingComplete
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"company_code":["{{giCompanyCode}}"],"site_code":["{{giSiteCode}}"],"complete_date_from":"{{giCompleteDateFrom}}","complete_date_to":"{{giCompleteDateTo}}","customer_order":"{{giCustomerOrder}}"}
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("มี link", function () { expect(res.body.link).to.be.a('string'); });
+}
