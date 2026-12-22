@@ -1,0 +1,51 @@
+meta {
+  name: 07 Create Return Draft With Ship To
+  type: http
+  seq: 7
+}
+
+docs {
+  สร้างใบคืนใหม่เป็นร่าง (DRAFT → DB เก็บ TEMP) พร้อม Ship-to: เขียนข้อมูล ใช้บน Dev หรือ UAT ที่ได้รับอนุญาต
+  ตั้งแต่ PR #1076: BE บันทึก ship_to_code / ship_to_type เป็นข้อความปกติ, ship_to_name / ship_to_address เข้ารหัส (ENC:...)
+  key ที่ไม่ส่ง = BE คงค่าเดิมของใบ; ส่ง "" = ล้างค่า
+  รันต่อด้วย 02 Get Return Detail (shipToCode / shipToName ต้องตรง) แล้ว 03 Delete Return Draft เพื่อลบร่าง
+  ตรวจ DB: select ship_to_code, left(ship_to_name,4), left(ship_to_address,4) from sale where id = '<returnId>'
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/create-return
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "source": "MANUAL",
+    "sale_code": "",
+    "customer_code": "BRUNO-TEST",
+    "sold_to_code": "BRUNO-TEST",
+    "ship_to_code": "BRUNO-SHIP",
+    "ship_to_name": "Bruno Ship To",
+    "ship_to_type": "",
+    "ship_to_address": "99 Bruno Road",
+    "market_type": "3",
+    "so_input": "WITH_VAT",
+    "status": "DRAFT",
+    "remark": "bruno: return ship-to",
+    "items": []
+  }
+}
+
+script:post-response {
+  const d = res.body?.data ?? res.body;
+  bru.setVar("returnId", d?.id || d?.sale_id || "");
+}
+
+tests {
+  test("status 200", function () { expect(res.status).to.equal(200); });
+  test("ได้ id ของใบคืน", function () { expect(bru.getVar("returnId")).to.be.a("string").and.not.empty; });
+}

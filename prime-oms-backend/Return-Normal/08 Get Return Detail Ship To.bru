@@ -1,0 +1,31 @@
+meta {
+  name: 08 Get Return Detail Ship To
+  type: http
+  seq: 8
+}
+
+docs {
+  รันต่อจาก 07: header ของใบคืนต้องคืน Ship-to ที่บันทึกไว้ (name / address ถอดรหัสแล้ว)
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/GetReturnDetail
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  { "id": "{{returnId}}" }
+}
+
+tests {
+  const h = (res.body?.data ?? res.body).header;
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("shipToCode = ค่าที่ส่ง", function () { expect(h.shipToCode).to.equal("BRUNO-SHIP"); });
+  test("shipToName ถอดรหัสแล้ว", function () { expect(h.shipToName).to.equal("Bruno Ship To"); });
+  test("shipToAddress ถอดรหัสแล้ว", function () { expect(h.shipToAddress).to.equal("99 Bruno Road"); });
+}
