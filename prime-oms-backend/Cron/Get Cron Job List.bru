@@ -1,0 +1,35 @@
+meta {
+  name: Get Cron Job List
+  type: http
+  seq: 1
+}
+
+docs {
+  รายการ Cron Job ของ service 'oms' ในตาราง cron_job (DB prime_system_config)
+  แถวของ service อื่น (เช่น 'document' ของ document-core) ต้องไม่อยู่ในคำตอบ
+}
+
+post {
+  url: {{OMS_URL}}/cron/get-cron-job-list
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("เป็น array", function () { expect(res.body).to.be.an('array'); });
+  test("ไม่มี job ของ document-core", function () {
+    const names = res.body.map(function (r) { return r.name; });
+    expect(names).to.not.include('inventory_movement_sync');
+    expect(names).to.not.include('inventory_movement_reconcile');
+    expect(names).to.not.include('GetMovingAvgCost');
+  });
+}

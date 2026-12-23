@@ -1,0 +1,33 @@
+meta {
+  name: Get Inventory Transaction Daily Summary
+  type: http
+  seq: 2
+}
+
+docs {
+  จำนวนแถวและ sum(qty) ของ inventory_transaction ต่อวัน (วันตามเวลา UTC) ในช่วง [create_dtm_from, create_dtm_to)
+  ทั้งสอง field บังคับ; qty_sum เป็นข้อความ 6 ตำแหน่งทศนิยม
+  ใช้โดย job inventory_movement_reconcile ของ document-core
+}
+
+post {
+  url: {{WH_URL}}/Warehouse/GetInventoryTransactionDailySummary
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"create_dtm_from": "{{txFrom}}", "create_dtm_to": "{{txTo}}"}
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("เป็น array ของ date / row_count / qty_sum", function () {
+    expect(res.body).to.be.an('array');
+    res.body.forEach(function (r) {
+      expect(r.date).to.match(/^\d{4}-\d{2}-\d{2}$/);
+      expect(r.row_count).to.be.a('number');
+      expect(r.qty_sum).to.match(/^-?\d+\.\d{6}$/);
+    });
+  });
+}
