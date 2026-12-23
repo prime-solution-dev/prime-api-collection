@@ -1,0 +1,32 @@
+meta {
+  name: 10 Get Sale Lines For Return
+  type: http
+  seq: 10
+}
+
+docs {
+  prefill หน้า Create Return จากใบขาย (saleCode ส่งผ่าน env: saleCode)
+  header ไม่มี customerOrderRef แล้ว: เดิม oms เรียก WMS /order/get-orders ได้ 404 ทุกครั้ง และ document_ref ของ WMS คือเลข SO เอง
+  เลขอ้างอิงของลูกค้าอยู่ที่ platformOrderRef, ช่อง Customer Order Ref# ใช้ externalCode
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/GetSaleLinesForReturn/{{saleCode}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {}
+}
+
+tests {
+  const d = res.body?.data ?? res.body;
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("header เป็นของใบขายที่ขอ", function () { expect(d.header.saleCode).to.equal(bru.getEnvVar("saleCode")); });
+  test("ไม่มี customerOrderRef", function () { expect(d.header).to.not.have.property("customerOrderRef"); });
+}
