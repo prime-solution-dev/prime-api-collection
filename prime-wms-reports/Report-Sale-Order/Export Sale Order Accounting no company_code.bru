@@ -1,0 +1,25 @@
+meta {
+  name: Export Sale Order Accounting no company_code
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{REPORTS_URL}}/report/report-saleorder-acc
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"complete_date_from": "2026-12-10T17:00:00.000Z", "complete_date_to": "2026-12-14T16:59:59.999Z"}
+}
+
+docs {
+  ไม่ส่ง company_code (user ที่ไม่มี OMS Sale Site) ต้องได้ 200 + link xlsx โดยช่อง Company ว่าง; ก่อน prime-wms-reports#85 ตอบ 500 (index out of range) เมื่อช่วงวันที่มีข้อมูล
+  ช่วงวันที่นี้มีใบ COMPLETED ทั้งบน Dev และ Crossmax-Main (UAT)
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("มี link xlsx", function () { expect(res.body.link).to.include(".xlsx"); });
+}
