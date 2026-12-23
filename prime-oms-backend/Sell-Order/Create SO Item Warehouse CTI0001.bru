@@ -1,0 +1,67 @@
+meta {
+  name: Create SO Item Warehouse CTI0001
+  type: http
+  seq: 8
+}
+
+docs {
+  สร้าง SO Internal (CTI0001, site MBL) 1 บรรทัดที่ระบุคลัง ตรวจว่าคลังไปถึง WMS (document-core#655)
+  ผลที่คาด: 200 + sale_code แล้ว sale_item.warehouse_code (OMS) = order_item.warehouse_code (WMS) = itemWarehouseCode
+  เขียนข้อมูล: UAT ต้องได้รับอนุญาตก่อนยิง; ส่งตอนรัน: --env-var token= --env-var orderDate=YYYY-MM-DD --env-var itemWarehouseCode=WH-MBL7
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/unified
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "source": "MANUAL",
+    "force_validate": false,
+    "so_input": "WITH_VAT",
+    "so_edit": true,
+    "sale_data": {
+      "so_input": "WITH_VAT",
+      "so_edit": true,
+      "company_code": "CMC",
+      "site_code": "CROSSMAX",
+      "full_fill_company_code": "CMC",
+      "full_fill_site_code": "MBL-Mobile-Logistic",
+      "sold_to_code": "CTI0001",
+      "customer_code": "CTI0001",
+      "bill_to_code": "CTI0001",
+      "order_date": "{{orderDate}}",
+      "delivery_date": "{{orderDate}}",
+      "picking_type": "FULL",
+      "customer_order_type": "INTERNAL_ORDER",
+      "market_type": "1",
+      "reason_code": "03",
+      "remark": "QA so-item-warehouse",
+      "action": "CREATE"
+    },
+    "items": [
+      {
+        "product_code": "FGHPTS03-010340DRT01",
+        "qty": 1,
+        "unit": "Unit",
+        "item_type": "NORMAL",
+        "price_unit": 114.95,
+        "price_list_unit": 123,
+        "warehouse_code": "{{itemWarehouseCode}}",
+        "shipping_method": "NONPLATFORM",
+        "shipping_courier": "7"
+      }
+    ]
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("sale_code returned", function () { expect(res.body.sale_code).to.be.a("string"); });
+}
