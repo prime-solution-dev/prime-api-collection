@@ -1,0 +1,44 @@
+meta {
+  name: List
+  type: http
+  seq: 2
+}
+
+docs {
+  รายการเคลื่อนไหว แบ่งหน้าที่ server (pageSize 1–200)
+  บังคับ: companyCode, siteCode, productCode, completedDateFrom, completedDateTo, page, pageSize
+  ไม่บังคับ: batchNos[], warehouseCodes[] (In นับเมื่อ To อยู่ในตัวกรอง, Out นับเมื่อ From อยู่ในตัวกรอง), transactionTypes[] (ซ่อนแถวอย่างเดียว ยอดไม่เปลี่ยน)
+  response: openingBalance, totalIn, totalOut, closingBalance, totalRows, items[] (balance = ยอดสะสมหลังรายการนั้น)
+  คำขอผิดได้ 400 {"error": "..."}
+}
+
+post {
+  url: {{DOC_URL}}/inventory-movement/list
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "companyCode": "{{companyCode}}",
+    "siteCode": "{{siteCode}}",
+    "productCode": "{{productCode}}",
+    "batchNos": [],
+    "warehouseCodes": [],
+    "transactionTypes": [],
+    "completedDateFrom": "{{movementDateFrom}}",
+    "completedDateTo": "{{movementDateTo}}",
+    "page": 1,
+    "pageSize": 50
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("closing = opening + in - out", function () {
+    const b = res.body;
+    expect(b.items).to.be.an("array");
+    expect(b.totalRows).to.be.at.least(b.items.length);
+    expect(b.closingBalance).to.be.closeTo(b.openingBalance + b.totalIn - b.totalOut, 0.000001);
+  });
+}

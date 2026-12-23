@@ -1,0 +1,10 @@
+meta {
+  name: Inventory-Movement
+}
+
+docs {
+  หน้า Inventory Movement: รายการเคลื่อนไหวของสินค้าหนึ่งตัวใน company / site หนึ่ง
+  ลำดับ: Batches (ตัวเลือก batch) → List (ตาราง + การ์ดสรุป) → Export (.xlsx ของช่วงเดียวกัน)
+  ตัวแปร env ที่ใช้: DOC_URL, companyCode, siteCode, productCode, movementDateFrom, movementDateTo (YYYY-MM-DD เวลาไทย ช่วงไม่เกิน 30 วัน)
+  ข้อมูลมาจาก cron inventory_movement_sync (ทุก 1 นาที): รายการล่าสุดช้าได้ราว 1–2 นาที
+}

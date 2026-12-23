@@ -1,0 +1,29 @@
+meta {
+  name: Batches
+  type: http
+  seq: 1
+}
+
+docs {
+  batch ทั้งหมดที่สินค้านี้เคยเคลื่อนไหวใน company / site นี้ (เรียงตามตัวอักษร) ใช้เป็นตัวเลือกของช่อง Batch
+  บังคับ: companyCode, siteCode, productCode
+}
+
+post {
+  url: {{DOC_URL}}/inventory-movement/batches
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "companyCode": "{{companyCode}}",
+    "siteCode": "{{siteCode}}",
+    "productCode": "{{productCode}}"
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("array of batch", function () { expect(res.body).to.be.an("array"); });
+}

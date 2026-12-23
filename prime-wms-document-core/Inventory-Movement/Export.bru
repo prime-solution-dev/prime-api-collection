@@ -1,0 +1,36 @@
+meta {
+  name: Export
+  type: http
+  seq: 3
+}
+
+docs {
+  ไฟล์ .xlsx ของช่วงเดียวกับ List (ทุกแถว ไม่แบ่งหน้า) แถวแรกใต้หัวตารางคือ Opening Balance
+  body เหมือน List แต่ไม่ใช้ page / pageSize
+}
+
+post {
+  url: {{DOC_URL}}/inventory-movement/export
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "companyCode": "{{companyCode}}",
+    "siteCode": "{{siteCode}}",
+    "productCode": "{{productCode}}",
+    "batchNos": [],
+    "warehouseCodes": [],
+    "transactionTypes": [],
+    "completedDateFrom": "{{movementDateFrom}}",
+    "completedDateTo": "{{movementDateTo}}"
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("xlsx", function () {
+    expect(res.headers["content-type"]).to.contain("spreadsheetml");
+  });
+}
