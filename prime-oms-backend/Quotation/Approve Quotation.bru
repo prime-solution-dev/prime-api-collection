@@ -1,0 +1,23 @@
+meta {
+  name: Approve Quotation
+  type: http
+  seq: 3
+}
+
+docs {
+  POST /quotation/:id/approve (QA D8, ดูลำดับใน Create Quotation No Warehouse) ส่ง --env-var quotationId=<id>
+}
+
+post {
+  url: {{OMS_URL}}/quotation/{{quotationId}}/approve
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+}

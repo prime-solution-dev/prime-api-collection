@@ -1,0 +1,46 @@
+meta {
+  name: Create SO Interface Draft No Warehouse
+  type: http
+  seq: 15
+}
+
+docs {
+  QA D14: สร้าง draft (TEMP) source INTERFACE ที่ไม่มีคลัง แล้วรัน Submit Draft No Warehouse ด้วย id ที่ได้ ต้องได้ 422
+  ลูกค้าต้องไม่มีคลังใน customer master (Dev: 101E1)
+}
+
+post {
+  url: {{OMS_URL}}/sell-order/unified
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "source": "INTERFACE",
+    "interface_platform": "QA",
+    "sale_data": {
+      "company_code": "7eb85b75-e708-4e5d-9010-4b43427c15be",
+      "site_code": "PRM-00A",
+      "customer_code": "101E1",
+      "sold_to_code": "101E1",
+      "delivery_date": "2026-12-30",
+      "order_date": "2026-12-23",
+      "market_type": "1",
+      "remark": "QA D14 no warehouse",
+      "action": "SAVE_DRAFT"
+    },
+    "items": [
+      { "product_code": "PRM-0001", "qty": 1, "unit": "Unit", "item_type": "NORMAL", "price_unit": 100, "price_list_unit": 107 }
+    ]
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("TEMP", function () { expect(res.body.status).to.equal("TEMP"); });
+}

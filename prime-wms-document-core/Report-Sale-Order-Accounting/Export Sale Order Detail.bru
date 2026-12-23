@@ -1,0 +1,32 @@
+meta {
+  name: Export Sale Order Detail
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{DOC_URL}}/report/report-saleorder-detail
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "company_code": ["{{reportCompanyCode}}"],
+    "site_code": ["{{reportSiteCode}}"],
+    "complete_date_from": "{{reportDateFrom}}T00:00:00+07:00",
+    "complete_date_to": "{{reportDateTo}}T23:59:59+07:00"
+  }
+}
+
+docs {
+  Export Excel Sales Order Detail (คืน link S3 ของ xlsx) กรอง sale.site_code = sale site ของ OMS (Crossmax = CROSSMAX) ไม่ใช่คลัง
+  เลือกตาม completed_date จึงได้เฉพาะใบ COMPLETED
+  ส่งด้วย --env-var: token, reportCompanyCode, reportSiteCode, reportDateFrom, reportDateTo (YYYY-MM-DD)
+  เขียนไฟล์ลง S3: UAT ต้องได้รับอนุญาตก่อนยิง
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("มี link xlsx", function () { expect(res.body.link).to.include(".xlsx"); });
+}

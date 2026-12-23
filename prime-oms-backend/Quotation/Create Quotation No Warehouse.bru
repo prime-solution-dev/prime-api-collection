@@ -1,0 +1,46 @@
+meta {
+  name: Create Quotation No Warehouse
+  type: http
+  seq: 1
+}
+
+docs {
+  QA D8: สร้าง quotation ที่ full_fill_site_code ว่าง (หน้าเว็บบังคับคลัง จึงต้องยิง API)
+  ลูกค้าต้องไม่มีคลังใน customer master (Dev: 101E1)
+  สร้างเป็น Draft เพราะ Dev ออกเลข quotation ตาม market_type ไม่ได้ (status New ได้ 500)
+  ลำดับ: Create > Submit > Request Approve > Approve > Convert To SO (ส่ง --env-var quotationId=<id> ให้ 3 ตัวหลัง)
+  เขียนข้อมูล: Dev ได้; UAT ต้องได้รับอนุญาตก่อน
+}
+
+post {
+  url: {{OMS_URL}}/quotation
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "status": "Draft",
+    "quotation_code": "DRAFT-QA-{{$timestamp}}",
+    "company_code": "7eb85b75-e708-4e5d-9010-4b43427c15be",
+    "site_code": "PRM-00A",
+    "full_fill_site_code": "",
+    "customer_code": "101E1",
+    "sold_to_code": "101E1",
+    "customer_name": "101E1",
+    "market_type": "1",
+    "remark": "QA D8 no warehouse",
+    "total_amount": 107,
+    "Items": [
+      { "product_code": "PRM-0001", "product_desc": "PRM-0001", "qty": 1, "unit": "Unit", "price_unit": 100, "price_list_unit": 107, "total_amount": 107 }
+    ]
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+}

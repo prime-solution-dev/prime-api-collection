@@ -1,0 +1,23 @@
+meta {
+  name: Convert To SO Quotation
+  type: http
+  seq: 4
+}
+
+docs {
+  POST /quotation/:id/convert-to-so (QA D8, ดูลำดับใน Create Quotation No Warehouse) ส่ง --env-var quotationId=<id>
+}
+
+post {
+  url: {{OMS_URL}}/quotation/{{quotationId}}/convert-to-so
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+}

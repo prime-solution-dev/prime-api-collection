@@ -1,0 +1,51 @@
+meta {
+  name: Create Ecom Return No Warehouse
+  type: http
+  seq: 3
+}
+
+docs {
+  QA D13: สร้างใบคืน E-com (UpsertDocumentStep is_create_sale=true, STEP-01) โดยไม่ส่ง full_fill_site_code ต้องสร้างได้ ไม่ติด 422
+  ใช้ payload แบบหน้า CreateEcomReturnOrder.vue; ไม่มี email เพื่อไม่ให้ส่งเมล
+}
+
+post {
+  url: {{OMS_URL}}/sale-order/UpsertDocumentStep
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "is_create_sale": true,
+    "current_step_code": "STEP-01",
+    "create_next_step": true,
+    "sale": {
+      "company_code": "7eb85b75-e708-4e5d-9010-4b43427c15be",
+      "site_code": "PRM-00A",
+      "status": "PENDING",
+      "order_type": "RETURN",
+      "source": "MANUAL",
+      "customer_code": "101E1",
+      "customer_name": "101E1",
+      "phone_no": "0000000000",
+      "total_amount": 107,
+      "remark": "QA D13 no warehouse",
+      "items": [
+        { "item_type": "NORMAL", "product_code": "PRM-0001", "qty": 1, "price_unit": 100, "price_list_unit": 107, "unit": "Unit" }
+      ]
+    },
+    "document_step": {
+      "document_ref": "",
+      "items": [ { "step_code": "STEP-01", "status": "COMPLETED", "attachment": [] } ]
+    }
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+}

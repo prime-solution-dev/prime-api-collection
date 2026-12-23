@@ -1,0 +1,23 @@
+meta {
+  name: Submit Quotation
+  type: http
+  seq: 5
+}
+
+docs {
+  POST /quotation/:id/submit (QA D8, ดูลำดับใน Create Quotation No Warehouse) ส่ง --env-var quotationId=<id>
+}
+
+post {
+  url: {{OMS_URL}}/quotation/{{quotationId}}/submit
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+}
