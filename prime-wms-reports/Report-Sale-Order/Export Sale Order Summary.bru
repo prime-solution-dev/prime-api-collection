@@ -18,6 +18,7 @@ docs {
   Sales Order Summary (RPT-SALES-ORDER-SUMMARY) export คืน link xlsx; 1 แถวต่อใบขาย. baseline Crossmax-Main: 267 แถว. sales_order_number ต้องเป็น string (ไม่ใช่ array)
   field ใหม่ (ค่าว่าง = ไม่กรอง): delivery_date_from/to (RFC3339, บน sale.delivery_date), order_type [CUSTOMER_ORDER|SALE|RETURN], return_no (LIKE sale_code เฉพาะใบ RETURN), customer_group_1…4 (CG01–CG04 ค่าตรงตัว), product_group ["PGnn:ค่า"] (รูปผิด = 400), quotation_no (รับ quotationNo ด้วย). ต้องมีช่วงวันที่ครบอย่างน้อยหนึ่งช่วง ไม่งั้น 400 (ดู request "No date range = 400")
   คอลัมน์ (feature/oms-report-columns): เพิ่มต่อจาก CustomerPO_no: Sale order date (sale.create_date), PO Date (order.order_date), Actual Delivery Date(วันส่งของจริง) (shipment.delivered_dtm), Posting Date (sale.completed_date); ShippingFee แยกเป็น ShippingFee (Charge to Customer) = sale.shipping_fee และ ShippingFee (Fuze charge to CMX) = ผลรวม platform_statement_document.shipping_fee ต่อ order
+  คอลัมน์ shipto_name (sale.ship_to_name) อยู่ต่อจาก shipto_code: shipto_subdistrict ถึง shipto_address เลื่อนไปหนึ่งช่อง (feature/so-report-shipto-name)
   ความหมายที่เปลี่ยน: TradeDiscount และ TradeDiscount*Vat = sale.total_discount (เดิม sale.trade_discount); shipto_district / shipto_subdistrict เดิมสลับกัน แก้ให้ตรงกับ Detail; API get-saleorder-summary ยังคืน tradeDiscount = sale.trade_discount (เปลี่ยนเฉพาะไฟล์ export)
 }
 
