@@ -1,0 +1,43 @@
+meta {
+  name: T1 item warehouse over customer
+  type: http
+  seq: 1
+}
+
+docs {
+  กติกา A: คลังของ item ไม่ตรงคลัง pick ของลูกค้า -> ใช้คลังของ item (อ่านอย่างเดียว ไม่จอง stock)
+}
+
+post {
+  url: {{WH_URL}}/Inventory/GetSuggestionRsl
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "company_code": "{{rslCompanyCode}}",
+    "site_code": "{{rslSiteCode}}",
+    "products": [
+      {
+        "suggestion_item": "1",
+        "customer_codes": ["{{rslCustomerPick}}"],
+        "warehouse_code": ["{{rslItemWarehouse}}"],
+        "product_code": "{{rslProductCode}}",
+        "qty": 1,
+        "unit_code": "{{rslUnitCode}}"
+      }
+    ]
+  }
+}
+
+tests {
+  const alloc = (n) => res.body.products.find(p => p.suggestion_item === n).allowcates || [];
+  const whs = (n) => alloc(n).map(a => a.warehouse_code);
+  const w1 = bru.getEnvVar("rslItemWarehouse");
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("ได้ของจากคลังของ item เท่านั้น", function () {
+    expect(whs("1")).to.not.be.empty;
+    whs("1").forEach(w => expect(w).to.equal(w1));
+  });
+}

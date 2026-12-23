@@ -1,0 +1,32 @@
+meta {
+  name: Get Config
+  type: http
+  seq: 1
+}
+
+docs {
+  อ่าน system_config ตาม topic/config (เว็บ Picking ใช้ `PICKING_ONHAND_TYPE` + order type ตัดสินว่า modal Location Selection กรองคลังหรือไม่; ค่า `BY_CUSTOMER` = กรอง) อ่านอย่างเดียว ไม่มี config = `{"error":"config not found"}` ส่ง token ด้วย `--env-var token=...`
+}
+
+post {
+  url: {{DOC_URL}}/system-config/get-config
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "topic_code": "PICKING_ONHAND_TYPE",
+    "config_code": "NORMAL"
+  }
+}
+
+tests {
+  test("value or config not found", function () {
+    expect([200, 500]).to.include(res.status);
+  });
+}

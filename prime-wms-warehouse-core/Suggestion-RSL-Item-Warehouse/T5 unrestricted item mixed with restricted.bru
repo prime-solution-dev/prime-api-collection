@@ -1,0 +1,54 @@
+meta {
+  name: T5 unrestricted item mixed with restricted
+  type: http
+  seq: 3
+}
+
+docs {
+  กติกา B: item 2 ไม่จำกัดคลังได้ของจากทุกคลังใน site ส่วน item 1 ได้เฉพาะคลังตัวเอง; qty ของ item 2 ต้องมากกว่ายอดว่างใน rslItemWarehouse
+}
+
+post {
+  url: {{WH_URL}}/Inventory/GetSuggestionRsl
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "company_code": "{{rslCompanyCode}}",
+    "site_code": "{{rslSiteCode}}",
+    "products": [
+      {
+        "suggestion_item": "1",
+        "customer_codes": ["{{rslCustomerPick}}"],
+        "warehouse_code": ["{{rslItemWarehouse}}"],
+        "product_code": "{{rslProductCode}}",
+        "qty": 1,
+        "unit_code": "{{rslUnitCode}}"
+      },
+      {
+        "suggestion_item": "2",
+        "customer_codes": ["{{rslCustomerNoPick}}"],
+        "warehouse_code": [],
+        "product_code": "{{rslProductCode}}",
+        "qty": {{rslOverQty}},
+        "unit_code": "{{rslUnitCode}}"
+      }
+    ]
+  }
+}
+
+tests {
+  const alloc = (n) => res.body.products.find(p => p.suggestion_item === n).allowcates || [];
+  const whs = (n) => alloc(n).map(a => a.warehouse_code);
+  const w1 = bru.getEnvVar("rslItemWarehouse");
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("item 1 ได้เฉพาะคลังตัวเอง", function () {
+    expect(whs("1")).to.not.be.empty;
+    whs("1").forEach(w => expect(w).to.equal(w1));
+  });
+  test("item 2 ได้ของจากคลังอื่นด้วย", function () {
+    expect(whs("2").some(w => w !== w1)).to.equal(true);
+  });
+}

@@ -1,0 +1,42 @@
+meta {
+  name: T2 no item warehouse uses customer pick
+  type: http
+  seq: 2
+}
+
+docs {
+  item ไม่ระบุคลัง -> ใช้คลัง pick ของลูกค้า (ว่างได้ถ้าคลังนั้นไม่มี stock)
+}
+
+post {
+  url: {{WH_URL}}/Inventory/GetSuggestionRsl
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "company_code": "{{rslCompanyCode}}",
+    "site_code": "{{rslSiteCode}}",
+    "products": [
+      {
+        "suggestion_item": "1",
+        "customer_codes": ["{{rslCustomerPick}}"],
+        "warehouse_code": [],
+        "product_code": "{{rslProductCode}}",
+        "qty": 1,
+        "unit_code": "{{rslUnitCode}}"
+      }
+    ]
+  }
+}
+
+tests {
+  const alloc = (n) => res.body.products.find(p => p.suggestion_item === n).allowcates || [];
+  const whs = (n) => alloc(n).map(a => a.warehouse_code);
+  const w1 = bru.getEnvVar("rslItemWarehouse");
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("ได้เฉพาะคลัง pick ของลูกค้า", function () {
+    whs("1").forEach(w => expect(w).to.equal(bru.getEnvVar("rslCustomerPickWarehouse")));
+  });
+}
