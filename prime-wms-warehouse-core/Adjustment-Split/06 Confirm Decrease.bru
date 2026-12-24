@@ -1,0 +1,63 @@
+meta {
+  name: 06 Confirm Decrease
+  type: http
+  seq: 6
+}
+
+docs {
+  Confirm ใบลด: stock 20 -> 15 (stock เปลี่ยนหลังสร้าง draft จะได้ 409 stock_changed)
+}
+
+post {
+  url: {{WH_URL}}/adjustment/UpdateAdjustmentMulti
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "adjustment_id": "{{decId}}",
+    "status": "COMPLETED",
+    "remark": "Bruno adjustment split",
+    "items": [
+      {
+        "adjustment_item_type": "REPLACE",
+        "adjustment_item_id": "{{decItem}}",
+        "before": {
+          "product_code": "{{adjProductCode}}",
+          "location_code": "{{adjLocation1}}",
+          "pallet_id": "",
+          "carton_id": "",
+          "batch_no": "{{adjBatch}}",
+          "serial_no": "",
+          "mfg_date": null,
+          "expiry_date": null,
+          "storage_type": "NORMAL",
+          "base_unit": "EA",
+          "qty": 20
+        },
+        "after": {
+          "product_code": "{{adjProductCode}}",
+          "location_code": "{{adjLocation1}}",
+          "pallet_id": "",
+          "carton_id": "",
+          "batch_no": "{{adjBatch}}",
+          "serial_no": "",
+          "mfg_date": null,
+          "expiry_date": null,
+          "storage_type": "NORMAL",
+          "base_unit": "EA",
+          "confirmed_qty": 15
+        }
+      }
+    ],
+    "reason_code": "01",
+    "reason_name": "",
+    "reason_type": "ADJUST_MINUS"
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("COMPLETED", function () { expect(res.body.adjustment_status).to.equal('COMPLETED'); });
+}

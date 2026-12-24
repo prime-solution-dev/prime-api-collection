@@ -1,0 +1,93 @@
+meta {
+  name: 16 Confirm Cleanup
+  type: http
+  seq: 16
+}
+
+docs {
+  stock ของ batch ทดสอบเหลือ 0
+}
+
+post {
+  url: {{WH_URL}}/adjustment/UpdateAdjustmentMulti
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "adjustment_id": "{{cleanId}}",
+    "status": "COMPLETED",
+    "remark": "Bruno adjustment split",
+    "items": [
+      {
+        "adjustment_item_type": "REPLACE",
+        "adjustment_item_id": "{{cleanItem}}",
+        "before": {
+          "product_code": "{{adjProductCode}}",
+          "location_code": "{{adjLocation1}}",
+          "pallet_id": "",
+          "carton_id": "",
+          "batch_no": "{{adjBatch}}",
+          "serial_no": "",
+          "mfg_date": null,
+          "expiry_date": null,
+          "storage_type": "NORMAL",
+          "base_unit": "EA",
+          "qty": 15
+        },
+        "after": {
+          "product_code": "{{adjProductCode}}",
+          "location_code": "{{adjLocation1}}",
+          "pallet_id": "",
+          "carton_id": "",
+          "batch_no": "{{adjBatch}}",
+          "serial_no": "",
+          "mfg_date": null,
+          "expiry_date": null,
+          "storage_type": "NORMAL",
+          "base_unit": "EA",
+          "confirmed_qty": 0
+        }
+      },
+      {
+        "adjustment_item_type": "REPLACE",
+        "adjustment_item_id": "{{cleanItem2}}",
+        "before": {
+          "product_code": "{{adjProductCode}}",
+          "location_code": "{{adjLocation2}}",
+          "pallet_id": "",
+          "carton_id": "",
+          "batch_no": "{{adjBatch}}",
+          "serial_no": "",
+          "mfg_date": null,
+          "expiry_date": null,
+          "storage_type": "NORMAL",
+          "base_unit": "EA",
+          "qty": 4
+        },
+        "after": {
+          "product_code": "{{adjProductCode}}",
+          "location_code": "{{adjLocation2}}",
+          "pallet_id": "",
+          "carton_id": "",
+          "batch_no": "{{adjBatch}}",
+          "serial_no": "",
+          "mfg_date": null,
+          "expiry_date": null,
+          "storage_type": "NORMAL",
+          "base_unit": "EA",
+          "confirmed_qty": 0
+        }
+      }
+    ],
+    "reason_code": "01",
+    "reason_name": "",
+    "reason_type": "ADJUST_MINUS"
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("COMPLETED", function () { expect(res.body.adjustment_status).to.equal('COMPLETED'); });
+}

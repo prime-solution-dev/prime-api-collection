@@ -1,0 +1,96 @@
+meta {
+  name: 13 Confirm Stock Count
+  type: http
+  seq: 13
+}
+
+docs {
+  นับได้ 12 (ลด 3) และ 7 (เพิ่ม 3); ต้องส่ง count_code เพราะใช้ปลด freeze ตามเลขเอกสาร
+}
+
+post {
+  url: {{WH_URL}}/StockCount/CreateStockCountConfirm
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "company_code": "{{rslCompanyCode}}",
+    "site_code": "{{rslSiteCode}}",
+    "count_type": "NEW",
+    "count_ref": "",
+    "count_method": "blind",
+    "count_method_name": "Blind Count",
+    "input_method": "sku-qty",
+    "input_method_name": "SKU + QTY",
+    "hh_method": "HH_METHOD-01",
+    "hh_method_name": "Scan All Data",
+    "config_json": {
+      "blinds": [
+        "QTY"
+      ],
+      "inputs": [
+        "SKU",
+        "QTY"
+      ]
+    },
+    "group_count": "BRUNO",
+    "description": "Bruno adjustment split",
+    "status": "COMPLETED",
+    "is_freeze": false,
+    "remark": "",
+    "count_by": "LOCATION",
+    "id": "{{countId}}",
+    "count_code": "{{countCode}}",
+    "stock_count_item": [
+      {
+        "id": "{{countItem1}}",
+        "count_id": "{{countId}}",
+        "status": "COMPLETED",
+        "status_count": "MISS MATCH",
+        "stock_count_confirm": [
+          {
+            "product_code": "{{adjProductCode}}",
+            "unit_code": "EA",
+            "batch_no": "{{adjBatch}}",
+            "serial_code": "",
+            "pallet_code": "",
+            "container_code": "",
+            "count_item_id": "{{countItem1}}",
+            "qty": 12,
+            "mfg_date": "0001-01-01T00:00:00Z",
+            "exp_date": "0001-01-01T00:00:00Z",
+            "receive_date": "0001-01-01T00:00:00Z"
+          }
+        ]
+      },
+      {
+        "id": "{{countItem2}}",
+        "count_id": "{{countId}}",
+        "status": "COMPLETED",
+        "status_count": "MISS MATCH",
+        "stock_count_confirm": [
+          {
+            "product_code": "{{adjProductCode}}",
+            "unit_code": "EA",
+            "batch_no": "{{adjBatch}}",
+            "serial_code": "",
+            "pallet_code": "",
+            "container_code": "",
+            "count_item_id": "{{countItem2}}",
+            "qty": 7,
+            "mfg_date": "0001-01-01T00:00:00Z",
+            "exp_date": "0001-01-01T00:00:00Z",
+            "receive_date": "0001-01-01T00:00:00Z"
+          }
+        ]
+      }
+    ]
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("success", function () { expect(res.body.status).to.equal('success'); });
+}
