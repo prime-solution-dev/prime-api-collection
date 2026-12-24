@@ -1,0 +1,25 @@
+meta {
+  name: Export Sale Order Accounting posting date
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{REPORTS_URL}}/report/report-saleorder-acc
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {"posting_date_from": "2026-11-30T17:00:00.000Z", "posting_date_to": "2026-12-01T16:59:59.999Z"}
+}
+
+docs {
+  กรอง Posting Date อย่างเดียว (วันไทย 1 ธ.ค. 2026) ต้องได้ 200 + link xlsx; build ก่อนมีตัวกรองนี้ตอบ 400
+  Posting Date = sale.posting_date ที่กรอกในใบ (ใบคืน) ถ้าไม่มีใช้ completed_date; คอลัมน์ Posting Date ทุกแถวต้องอยู่ในช่วง
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("มี link xlsx", function () { expect(res.body.link).to.include(".xlsx"); });
+}
