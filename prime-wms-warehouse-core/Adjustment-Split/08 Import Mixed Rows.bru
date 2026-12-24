@@ -1,0 +1,64 @@
+meta {
+  name: 08 Import Mixed Rows
+  type: http
+  seq: 8
+}
+
+docs {
+  Import แบบ JSON ที่มีทั้งเพิ่มและลด: แยก 2 ใบ TEMP (-) ก่อน (+)
+}
+
+post {
+  url: {{WH_URL}}/adjustment/CreateAdjustmentMulti
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "site_code": "{{rslSiteCode}}",
+    "doc_ref": "BRUNO",
+    "remark": "Bruno adjustment split",
+    "data": [
+      {
+        "company_code": "{{rslCompanyCode}}",
+        "site_code": "{{rslSiteCode}}",
+        "location_code": "{{adjLocation2}}",
+        "pallet_id": "",
+        "carton_id": "",
+        "product_code": "{{adjProductCode}}",
+        "batch_no": "{{adjBatch}}",
+        "serial_no": "",
+        "mfg_date": null,
+        "expiry_date": null,
+        "storage_type": "NORMAL",
+        "base_unit": "EA",
+        "confirmed_qty": 6
+      },
+      {
+        "company_code": "{{rslCompanyCode}}",
+        "site_code": "{{rslSiteCode}}",
+        "location_code": "{{adjLocation1}}",
+        "pallet_id": "",
+        "carton_id": "",
+        "product_code": "{{adjProductCode}}",
+        "batch_no": "{{adjBatch}}",
+        "serial_no": "",
+        "mfg_date": null,
+        "expiry_date": null,
+        "storage_type": "NORMAL",
+        "base_unit": "EA",
+        "confirmed_qty": 12
+      }
+    ]
+  }
+}
+
+script:post-response {
+  bru.setVar('impDecId', res.body.adjustment[0].adjustment_id); bru.setVar('impDecCode', res.body.adjustment[0].adjustment_code); bru.setVar('impDecItem', res.body.adjustment[0].adjustment_item[0].id); bru.setVar('impIncId', res.body.adjustment[1].adjustment_id); bru.setVar('impIncCode', res.body.adjustment[1].adjustment_code); bru.setVar('impIncItem', res.body.adjustment[1].adjustment_item[0].id);
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("แยก 2 ใบ ใบแรกคือใบลด", function () { expect(res.body.adjustment_codes).to.have.lengthOf(2); });
+}

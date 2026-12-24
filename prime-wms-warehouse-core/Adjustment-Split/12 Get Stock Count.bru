@@ -1,0 +1,34 @@
+meta {
+  name: 12 Get Stock Count
+  type: http
+  seq: 12
+}
+
+docs {
+  อ่าน count_code และ id ของแต่ละ location ไปใช้ตอน confirm
+}
+
+post {
+  url: {{WH_URL}}/StockCount/GetStockCount
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "id": [
+      "{{countId}}"
+    ],
+    "page": 1,
+    "page_size": 1
+  }
+}
+
+script:post-response {
+  var s = res.body.stock_count[0]; bru.setVar('countCode', s.count_code); s.stock_count_item.forEach(function (i) { bru.setVar('countItem' + i.count_item, i.id); });
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("มี 2 location", function () { expect(res.body.stock_count[0].stock_count_item).to.have.lengthOf(2); });
+}

@@ -1,0 +1,33 @@
+meta {
+  name: 17 Import Site Conflict
+  type: http
+  seq: 17
+}
+
+docs {
+  Import รับ site ได้จาก URL (?site_code=), header X-Site-Code และ body ถ้าค่าไม่ตรงกันได้ 400 และไม่สร้างเอกสาร
+  หน้า Import บนเว็บส่ง site ทาง URL
+}
+
+post {
+  url: {{WH_URL}}/adjustment/CreateAdjustmentMulti?site_code={{rslSiteCode}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  site_code: {{rslSiteCode}}
+}
+
+headers {
+  X-Site-Code: OTHER-SITE
+}
+
+body:json {
+  { "data": [] }
+}
+
+tests {
+  test("400", function () { expect(res.status).to.equal(400); });
+  test("บอกว่า site ขัดกัน", function () { expect(res.body.error).to.contain("Conflicting selected WH-Site"); });
+}

@@ -1,0 +1,27 @@
+meta {
+  name: 10 Cancel Import Decrease
+  type: http
+  seq: 10
+}
+
+docs {
+  ยกเลิกใบ TEMP จากข้อ Import: ไม่กระทบ stock (CANCELED ไม่ต้องส่ง items)
+}
+
+post {
+  url: {{WH_URL}}/adjustment/UpdateAdjustmentMulti
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "adjustment_id": "{{impDecId}}",
+    "status": "CANCELED"
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("CANCELED", function () { expect(res.body.adjustment_status).to.equal('CANCELED'); });
+}

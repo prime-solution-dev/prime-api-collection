@@ -1,0 +1,100 @@
+meta {
+  name: 11 Create Stock Count
+  type: http
+  seq: 11
+}
+
+docs {
+  สร้าง Cycle Count 2 location (ไม่ freeze)
+}
+
+post {
+  url: {{WH_URL}}/StockCount/CreateStockCount
+  body: json
+  auth: inherit
+}
+
+body:json {
+  [
+    {
+      "company_code": "{{rslCompanyCode}}",
+      "site_code": "{{rslSiteCode}}",
+      "count_type": "NEW",
+      "count_ref": "",
+      "count_method": "blind",
+      "count_method_name": "Blind Count",
+      "input_method": "sku-qty",
+      "input_method_name": "SKU + QTY",
+      "hh_method": "HH_METHOD-01",
+      "hh_method_name": "Scan All Data",
+      "config_json": {
+        "blinds": [
+          "QTY"
+        ],
+        "inputs": [
+          "SKU",
+          "QTY"
+        ]
+      },
+      "group_count": "BRUNO",
+      "description": "Bruno adjustment split",
+      "status": "PENDING",
+      "is_freeze": false,
+      "remark": "",
+      "count_by": "LOCATION",
+      "stock_count_item": [
+        {
+          "count_item": "1",
+          "warehouse_code": "{{rslItemWarehouse}}",
+          "location_code": "{{adjLocation1}}",
+          "status": "PENDING",
+          "status_count": "",
+          "remark": "",
+          "stock_count_confirm": [],
+          "stock_count_item_source": [
+            {
+              "product_code": "{{adjProductCode}}",
+              "unit_code": "EA",
+              "batch_no": "{{adjBatch}}",
+              "serial_code": "",
+              "pallet_code": "",
+              "container_code": "",
+              "qty": 15,
+              "storage_type": "NORMAL"
+            }
+          ]
+        },
+        {
+          "count_item": "2",
+          "warehouse_code": "{{rslItemWarehouse}}",
+          "location_code": "{{adjLocation2}}",
+          "status": "PENDING",
+          "status_count": "",
+          "remark": "",
+          "stock_count_confirm": [],
+          "stock_count_item_source": [
+            {
+              "product_code": "{{adjProductCode}}",
+              "unit_code": "EA",
+              "batch_no": "{{adjBatch}}",
+              "serial_code": "",
+              "pallet_code": "",
+              "container_code": "",
+              "qty": 4,
+              "storage_type": "NORMAL"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+script:post-response {
+  bru.setVar('countId', res.body.id[0]);
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("ได้ id", function () { expect(res.body.id).to.have.lengthOf(1); });
+}

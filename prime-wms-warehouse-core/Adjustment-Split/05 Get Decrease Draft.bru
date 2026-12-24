@@ -1,0 +1,39 @@
+meta {
+  name: 05 Get Decrease Draft
+  type: http
+  seq: 5
+}
+
+docs {
+  อ่านใบลดกลับมา: ต้องเหลือเฉพาะแถวลด
+}
+
+post {
+  url: {{WH_URL}}/adjustment/GetAdjustment
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "company_code": [
+      "{{rslCompanyCode}}"
+    ],
+    "site_code": [
+      "{{rslSiteCode}}"
+    ],
+    "adjustments": [
+      "{{decCode}}"
+    ],
+    "adjust_type": [
+      "ADJUST_MULTI"
+    ],
+    "page": 1,
+    "page_size": 10
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("มีแถวเดียว 20 -> 15", function () { var i = res.body.adjustments[0].items; expect(i).to.have.lengthOf(1); expect(i[0].before_qty).to.equal(20); expect(i[0].after_qty).to.equal(15); });
+}

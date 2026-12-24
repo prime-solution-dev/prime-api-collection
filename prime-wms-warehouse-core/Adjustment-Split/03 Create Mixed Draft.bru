@@ -1,0 +1,102 @@
+meta {
+  name: 03 Create Mixed Draft
+  type: http
+  seq: 3
+}
+
+docs {
+  แถวลด + แถวเพิ่มในใบเดียว: ระบบแยกเป็น 2 ใบ (-) แล้ว (+) และล้าง reason ทั้งคู่
+}
+
+post {
+  url: {{WH_URL}}/adjustment/CreateAdjustment
+  body: json
+  auth: inherit
+}
+
+body:json {
+  [
+    {
+      "adjustment_type": "ADJUST_MULTI",
+      "status": "TEMP",
+      "is_new_line": false,
+      "document_ref": "BRUNO",
+      "remark": "Bruno adjustment split",
+      "company_code": "{{rslCompanyCode}}",
+      "site_code": "{{rslSiteCode}}",
+      "items": [
+        {
+          "adjustment_item_type": "ADJUST",
+          "document_ref_item": "",
+          "company_code": "{{rslCompanyCode}}",
+          "site_code": "{{rslSiteCode}}",
+          "before_product_code": "{{adjProductCode}}",
+          "before_warehouse_code": "{{rslItemWarehouse}}",
+          "before_location_code": "{{adjLocation1}}",
+          "before_pallet_code": "",
+          "before_container_code": "",
+          "before_qty": 20,
+          "before_batch_no": "{{adjBatch}}",
+          "before_serial_code": "",
+          "before_status": "NORMAL",
+          "before_mfg_date": null,
+          "before_exp_date": null,
+          "after_product_code": "{{adjProductCode}}",
+          "after_warehouse_code": "{{rslItemWarehouse}}",
+          "after_location_code": "{{adjLocation1}}",
+          "after_pallet_code": "",
+          "after_container_code": "",
+          "after_qty": 15,
+          "after_batch_no": "{{adjBatch}}",
+          "after_serial_code": "",
+          "after_status": "NORMAL",
+          "after_mfg_date": null,
+          "after_exp_date": null,
+          "unit_code": "EA"
+        },
+        {
+          "adjustment_item_type": "ADJUST",
+          "document_ref_item": "",
+          "company_code": "{{rslCompanyCode}}",
+          "site_code": "{{rslSiteCode}}",
+          "before_product_code": "",
+          "before_warehouse_code": "",
+          "before_location_code": "",
+          "before_pallet_code": "",
+          "before_container_code": "",
+          "before_qty": 0,
+          "before_batch_no": "",
+          "before_serial_code": "",
+          "before_status": "",
+          "before_mfg_date": null,
+          "before_exp_date": null,
+          "after_product_code": "{{adjProductCode}}",
+          "after_warehouse_code": "{{rslItemWarehouse}}",
+          "after_location_code": "{{adjLocation2}}",
+          "after_pallet_code": "",
+          "after_container_code": "",
+          "after_qty": 4,
+          "after_batch_no": "{{adjBatch}}",
+          "after_serial_code": "",
+          "after_status": "NORMAL",
+          "after_mfg_date": null,
+          "after_exp_date": null,
+          "unit_code": "EA"
+        }
+      ],
+      "reason_code": "01",
+      "reason_name": "",
+      "reason_type": "ADJUST_MINUS"
+    }
+  ]
+}
+
+script:post-response {
+  bru.setVar('decId', res.body.adjustment[0].adjustment_id); bru.setVar('decCode', res.body.adjustment[0].adjustment_code); bru.setVar('decItem', res.body.adjustment[0].adjustment_item[0].id); bru.setVar('incId', res.body.adjustment[1].adjustment_id); bru.setVar('incCode', res.body.adjustment[1].adjustment_code); bru.setVar('incItem', res.body.adjustment[1].adjustment_item[0].id);
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("แยก 2 ใบ ใบแรกคือใบลด", function () { expect(res.body.adjustment_codes).to.have.lengthOf(2); });
+  test("reason ว่าง", function () { res.body.adjustment.forEach(function (a) { expect(a.reason_code).to.equal(''); }); });
+}

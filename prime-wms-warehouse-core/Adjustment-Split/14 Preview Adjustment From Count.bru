@@ -1,0 +1,34 @@
+meta {
+  name: 14 Preview Adjustment From Count
+  type: http
+  seq: 14
+}
+
+docs {
+  preview=true: นับแถวอย่างเดียว ไม่เขียนข้อมูล; preview=false สร้างใบจริง แยก (-)/(+) เมื่อ company_config.is_split_adjust_from_count = true (Dev: PRM-001) ไม่งั้นได้ใบเดียว Adjustment (+/-)
+}
+
+post {
+  url: {{WH_URL}}/StockCount/CreateAdjustmentFromCount
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "count_id": "{{countId}}",
+    "blind_count": {
+      "sku": true,
+      "qty": true,
+      "batch": true,
+      "carton_id": true,
+      "pallet_id": true
+    },
+    "preview": true
+  }
+}
+
+tests {
+  test("200", function () { expect(res.status).to.equal(200); });
+  test("ลด 1 เพิ่ม 1 ยังไม่มีใบ", function () { expect(res.body.minus_lines).to.equal(1); expect(res.body.plus_lines).to.equal(1); expect(res.body.adjustment_codes).to.be.empty; });
+}
